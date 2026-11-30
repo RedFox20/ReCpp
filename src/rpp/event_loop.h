@@ -1048,7 +1048,7 @@ namespace rpp
             recv_awaiter(event_loop& loop, rpp::socket& sock, rpp::ipaddress* from, void* buffer, int max_bytes,
                          rpp::Duration timeout) noexcept
                 : socket_awaiter{loop, sock, socket::PF_Read, timeout}, from{from}, buffer{buffer}, max_bytes{max_bytes} {}
-            /** @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed */
+            /** @returns the bytes received, 0 when nothing arrived, -1 when the socket closed or failed */
             int await_resume() const noexcept
             {
                 if (!ready) return 0;
@@ -1062,7 +1062,9 @@ namespace rpp
 
         /**
          * @brief Receives from `sock` on the loop thread once data arrives, see socket::recv().
-         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         *        One coroutine waits on a socket at a time. A close of the socket ends the wait,
+         *        and the socket must stay alive until the coroutine resumes.
+         * @returns the bytes received, 0 when nothing arrived, -1 when the socket closed or failed
          * @code
          *     char buf[512];
          *     int n = co_await loop.recv(sock, buf, sizeof(buf), rpp::millis(500));
@@ -1076,7 +1078,7 @@ namespace rpp
 
         /**
          * @brief Receives a datagram from `sock` on the loop thread once one arrives, see socket::recvfrom().
-         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @returns the bytes received, 0 when nothing arrived, -1 when the socket closed or failed
          */
         RPP_CORO_WRAPPER recv_awaiter recvfrom(rpp::socket& sock RPP_LIFETIMEBOUND, rpp::ipaddress& from RPP_LIFETIMEBOUND,
                                                void* buffer, int max_bytes, rpp::Duration timeout) noexcept

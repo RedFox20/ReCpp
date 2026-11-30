@@ -451,22 +451,39 @@ calls or moves.
   of the view. The owner is the matching `std::basic_string`, a `std::vector`, an
   array or the object.
 
-### R16. No heavy std header, and no `std::sort`
+### R16. No heavy std header, and no std algorithm which ReCpp replaces
 
 A heavy std header slows the build of every file which includes it. Each `std::sort` call
 instantiates a large template, and the binary grows with every call site.
 
 - Never include `<algorithm>`, `<functional>`, `<chrono>`, `<regex>`, `<future>`, `<filesystem>`,
-  `<random>`, `<format>`, `<iomanip>`, `<fstream>`, `<locale>`, `<sstream>`, `<ranges>`, `<bitset>` or `<iostream>`.
-  On g++ 13 each one adds 28k to 83k preprocessed lines. `<cstring>` adds 600.
-- Never call `std::sort`, `std::stable_sort` or `std::ranges::sort`. Use `rpp::sort` or
-  `rpp::insertion_sort` from `sort.h`.
-- Use the ReCpp form: `rpp::min` and `rpp::max` from `minmax.h`, and `rpp::any_of`, `rpp::find_if`
-  and `rpp::contains` from `collections.h`. Use `rpp::delegate` for a callable and `rpp::TimePoint` for a clock.
-  Use `rpp::bitset<N>` from `bitutils.h` in place of `std::bitset<N>`.
-- A test which needs one more helper writes it in the test file. A loop replaces `std::fill`.
-- A file may keep a listed header only to time `rpp::TimePoint` against a second clock, or to test a
-  named compiler bug. A trailing comment on the include says which.
+  `<random>`, `<format>`, `<iomanip>`, `<fstream>`, `<locale>`, `<sstream>`, `<ranges>`, `<bitset>`,
+  `<iostream>`, `<charconv>`, `<numeric>`, `<mutex>` or `<condition_variable>`. The rule holds in tests too.
+  On g++ 13 `<algorithm>` adds 8.8k preprocessed lines and `<functional>` 11k to a file which already has
+  `<vector>` and `<string>`. `<utility>` adds 100, so it stays allowed.
+- Name the replacement in the finding. A range-for loop is always an accepted replacement.
+
+  | std | ReCpp |
+  |-----|-------|
+  | `std::sort(b, e)`, `std::stable_sort`, `std::ranges::sort` | `rpp::sort(v)`, `rpp::sort(v, less)`, or `rpp::insertion_sort(ptr, n, less)` from `sort.h` |
+  | `std::find(b, e, x)` | `rpp::contains(v, x)` for a bool, `rpp::find(v, x)` for a pointer, `rpp::index_of(v, x)` for an index |
+  | `std::find_if`, `std::any_of`, `std::all_of`, `std::none_of` | `rpp::find_if`, `rpp::any_of`, `rpp::all_of`, `rpp::none_of` from `collections.h` |
+  | `std::count_if`, `std::count` | `rpp::count_if(v, pred)`, `rpp::count(v, x)` |
+  | `std::equal` | `rpp::equal(a, b)` |
+  | `std::unique` and `erase` | `rpp::erase_duplicates(v)` |
+  | `std::lower_bound`, `std::binary_search` | `rpp::lower_bound(v, x)`, which returns an index |
+  | `std::remove_if` and `erase` | `rpp::erase_if(v, pred)`, `rpp::erase_first_if`, `rpp::erase_item` |
+  | `std::min_element`, `std::max_element` | `rpp::find_smallest(v, selector)`, `rpp::find_largest(v, selector)` |
+  | `std::accumulate` | `rpp::sum_all(v)` |
+  | `std::fill`, `std::copy`, `std::reverse`, `std::iota`, `std::for_each` | a range-for loop |
+  | `std::min`, `std::max`, `std::clamp`, `std::abs` | `rpp::min`, `rpp::max` and `rpp::abs` from `minmax.h`, `rpp::clamp` from `math.h` |
+  | `std::function`, `std::bind`, `std::invoke` | `rpp::delegate<R(Args...)>`, `rpp::delegate<Sig>{this, &C::method}` |
+  | `std::less`, `std::greater`, `std::ref` | a lambda, a small comparison struct, or a pointer |
+  | `std::hash` from `<functional>` | a hash struct with `operator()` as a template argument, or a `std::hash` specialization. `<unordered_map>` and `<string>` already declare `std::hash` |
+  | `std::bitset<N>` | `rpp::bitset<N>` from `bitutils.h` |
+  | `std::chrono` | `rpp::TimePoint`, `rpp::Duration` and `rpp::millis()` from `timepoint.h` |
+
+- A test which needs one more helper writes it in the test file.
 - An include which nothing in the file uses is a defect, whatever its size.
 
 ### R17. A change never makes a path slower

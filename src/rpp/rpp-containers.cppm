@@ -40,6 +40,11 @@ export namespace rpp {
     using rpp::any_of;
     using rpp::all_of;
     using rpp::none_of;
+    using rpp::count_if;
+    using rpp::count;
+    using rpp::equal;
+    using rpp::erase_duplicates;
+    using rpp::lower_bound;
     using rpp::sum_all;
     using rpp::transform;
     using rpp::sort;

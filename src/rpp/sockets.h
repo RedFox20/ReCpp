@@ -815,7 +815,7 @@ namespace rpp
         /**
          * @brief Receives on an event loop without a pool worker, see event_loop::recv().
          *        A template, so this header needs no event_loop.h.
-         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @returns the bytes received, 0 when nothing arrived, -1 when the socket closed or failed
          * @code
          *     int n = co_await sock.recv(loop, buf, sizeof(buf), rpp::millis(500));
          * @endcode
@@ -862,7 +862,7 @@ namespace rpp
         /**
          * @brief Receives a datagram on an event loop without a pool worker, see event_loop::recvfrom().
          *        A template, so this header needs no event_loop.h.
-         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @returns the bytes received, 0 when nothing arrived, -1 when the socket closed or failed
          * @code
          *     rpp::ipaddress from;
          *     int n = co_await sock.recvfrom(loop, from, buf, sizeof(buf), rpp::millis(500));

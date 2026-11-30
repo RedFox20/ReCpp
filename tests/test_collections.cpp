@@ -2,7 +2,11 @@
 #include <rpp/stack_trace.h>
 #include <rpp/strview.h>
 #include <rpp/tests.h>
+#include <array>
+#include <deque>
+#include <map>
 #include <string> // std::string
+#include <unordered_map>
 using namespace rpp;
 using namespace std::string_literals;
 using std::unordered_map;
@@ -99,10 +103,12 @@ TestImpl(test_collections)
         AssertThat(k, 15); // 5 + 4 + 3 + 2 + 1
 
         // a step which does not divide the range must still stop, so the loops break out on a runaway
-        int up = 0, up_steps = 0;
+        int up = 0;
+        int up_steps = 0;
         for (int i : range(0, 10, 3)) { up += i; if (++up_steps > 4) break; }
         AssertThat(up, 18); // 0 + 3 + 6 + 9
-        int down = 0, down_steps = 0;
+        int down = 0;
+        int down_steps = 0;
         for (int i : range(10, 0, -3)) { down += i; if (++down_steps > 4) break; }
         AssertThat(down, 22); // 10 + 7 + 4 + 1
         int empty_steps = 0;
@@ -116,6 +122,25 @@ TestImpl(test_collections)
         std::vector<std::string> v { "first"s, "second"s };
         AssertThat(pop_back(v), "second"s);
         AssertThat(pop_back(v), "first"s);
+    }
+
+    TestCase(pop_front_takes_the_first_item_of_a_deque)
+    {
+        std::deque<std::string> d { "first"s, "second"s };
+        AssertThat(pop_front(d), "first"s);
+        AssertThat(pop_front(d), "second"s);
+        AssertThrows(pop_front(d), std::runtime_error);
+    }
+
+    TestCase(range_views_an_array_and_its_prefix)
+    {
+        std::array<int, 4> a { 1, 2, 3, 4 };
+        const std::array<int, 4> ca { 5, 6, 7, 8 };
+        AssertThat(range(a).size(), 4u);
+        AssertThat(range(ca, 2).size(), 2u);
+        AssertThat(range(ca, 2)[1], 6);
+        range(a, 3)[2] = 30;
+        AssertThat(a[2], 30);
     }
 
     TestCase(push_unique)
@@ -338,6 +363,59 @@ TestImpl(test_collections)
         AssertEqual(*find(v, "1"s), "x1"s);
         AssertEqual(*find(v, "2"s), "x2"s);
         AssertEqual(*find(v, "3"s), "x3"s);
+    }
+
+    TestCase(map_find_returns_the_value_or_null)
+    {
+        std::map<int, std::string> m { {1, "x1"}, {2, "x2"} };
+        const std::map<int, std::string>& cm = m;
+        AssertThat(find(m, 3), nullptr);
+        *find(m, 1) = "y1";
+        const std::string* value = find(cm, 1); // a const map gives a pointer to const
+        AssertThat(*value, "y1"s);
+    }
+
+    TestCase(count_if_and_count_work_on_any_contiguous_container)
+    {
+        std::vector<int> v { 1, 2, 3, 2, 5 };
+        std::array<int, 3> a { 2, 2, 7 };
+        AssertThat(count_if(v, [](int x) { return x > 1; }), 4);
+        AssertThat(count_if(std::vector<int>{}, [](int) { return true; }), 0);
+        AssertThat(count(v, 2), 2);
+        AssertThat(count(a, 2), 2);
+        AssertThat(count(a, 9), 0);
+    }
+
+    TestCase(equal_compares_the_size_and_each_element_in_order)
+    {
+        std::vector<int> v { 1, 2, 3 };
+        std::array<int, 3> same { 1, 2, 3 };
+        std::array<int, 3> reordered { 3, 2, 1 };
+        std::array<int, 2> shorter { 1, 2 };
+        AssertTrue(equal(v, same));
+        AssertFalse(equal(v, reordered));
+        AssertFalse(equal(v, shorter));
+        AssertTrue(equal(std::vector<int>{}, std::array<int, 0>{}));
+    }
+
+    TestCase(erase_duplicates_keeps_the_first_of_each_item_in_order)
+    {
+        std::vector<std::string> v { "b"s, "a"s, "b"s, "c"s, "a"s, "b"s };
+        AssertThat(erase_duplicates(v), 3);
+        AssertThat(v, (std::vector<std::string>{ "b"s, "a"s, "c"s }));
+        AssertThat(erase_duplicates(v), 0);
+        std::vector<int> empty;
+        AssertThat(erase_duplicates(empty), 0);
+    }
+
+    TestCase(lower_bound_finds_the_first_element_not_less_than_the_item)
+    {
+        std::vector<int> v { 1, 3, 3, 5, 8 };
+        AssertThat(lower_bound(v, 3), 1);
+        AssertThat(lower_bound(v, 4), 3);
+        AssertThat(lower_bound(v, 0), 0);
+        AssertThat(lower_bound(v, 9), 5);
+        AssertThat(lower_bound(std::array<int, 0>{}, 1), 0);
     }
 
     TestCase(vector_find_if)

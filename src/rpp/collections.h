@@ -3,11 +3,8 @@
  * Basic Collections and Range extensions, Copyright (c) 2017-2018, Jorma Rebane
  * Distributed under MIT Software License
  */
-#include <array>
 #include <vector>
-#include <deque>
-#include <unordered_map>
-#include "sort.h"
+#include "sort.h" // rpp::contiguous_container
 #include "type_traits.h" // has_contains_memb
 #include <stdexcept>
 
@@ -70,26 +67,30 @@ namespace rpp
     template<class T>           element_range<T> range(T* data, T* end)      noexcept { return { data, end  }; }
     template<class T>           element_range<T> range(T* data, int size)    noexcept { return { data, size }; }
     template<class T>           element_range<T> range(T* data, size_t size) noexcept { return { data, size }; }
-    template<class T, size_t N> element_range<T> range(std::array<T, N>&  v) noexcept { return { v.data(), v.size() }; }
     template<class T, class A>  element_range<T> range(std::vector<T, A>& v) noexcept { return { v.data(), v.size() }; }
-    template<class T, size_t N> element_range<T> range(std::array<T, N>&  v, size_t n) noexcept { return { v.data(), n }; }
     template<class T, class A>  element_range<T> range(std::vector<T, A>& v, size_t n) noexcept { return { v.data(), n }; }
 
     template<class T>           element_range<const T> range(const T* data, const T* end)noexcept { return { data, end  }; }
     template<class T>           element_range<const T> range(const T* data, int size)    noexcept { return { data, size }; }
     template<class T>           element_range<const T> range(const T* data, size_t size) noexcept { return { data, size }; }
-    template<class T, size_t N> element_range<const T> range(const std::array<T, N>&  v) noexcept { return { v.data(), v.size() }; }
     template<class T, class A>  element_range<const T> range(const std::vector<T, A>& v) noexcept { return { v.data(), v.size() }; }
-    template<class T, size_t N> element_range<const T> range(const std::array<T, N>&  v, size_t n) noexcept { return { v.data(), n }; }
     template<class T, class A>  element_range<const T> range(const std::vector<T, A>& v, size_t n) noexcept { return { v.data(), n }; }
 
     template<class Container>
     using element_type_with_const = std::remove_reference_t<decltype(*std::declval<Container>().begin())>;
 
+    /** @brief A range over every element of a container with begin() and end(), such as std::array */
     template<class C>
     element_range<element_type_with_const<C>> range(C& container) noexcept
     {
         return { &*container.begin(), &*container.end() };
+    }
+
+    /** @brief A range over the first `n` elements of a contiguous container, such as std::array */
+    template<contiguous_container C>
+    auto range(C& container, size_t n) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    {
+        return { container.data(), n };
     }
 
     /**
@@ -192,11 +193,12 @@ namespace rpp
         return item;
     }
 
-    template<class T> T pop_front(std::deque<T>& d)
+    /** @brief Removes and returns the first item of a container with pop_front(), such as std::deque */
+    template<class C> typename C::value_type pop_front(C& container)
     {
-        if (d.empty()) throw std::runtime_error{"rpp::pop_front() failed: deque is empty"};
-        T item = std::move(d.front());
-        d.pop_front();
+        if (container.empty()) throw std::runtime_error{"rpp::pop_front() failed: container is empty"};
+        typename C::value_type item = std::move(container.front());
+        container.pop_front();
         return item;
     }
 
@@ -362,13 +364,9 @@ namespace rpp
         return nullptr;
     }
 
-    template<class K, class V> V* find(std::unordered_map<K,V>& map, const K& key) noexcept
-    {
-        auto it = map.find(key);
-        return it != map.end() ? &it->second : nullptr;
-    }
-
-    template<class K, class V> const V* find(const std::unordered_map<K,V>& map, const K& key) noexcept
+    /** @returns a pointer to the value of `key` in a map, such as std::unordered_map or std::map, or null */
+    template<class Map, class K> requires requires(Map& map, const K& key) { map.find(key)->second; }
+    auto find(Map& map, const K& key) noexcept -> decltype(&map.find(key)->second)
     {
         auto it = map.find(key);
         return it != map.end() ? &it->second : nullptr;
@@ -505,6 +503,91 @@ namespace rpp
 
     /////////////////////////////////////////////////////////////////////////////////////
 
+    /** @returns the number of elements for which predicate(element) is true, in any contiguous container */
+    template<contiguous_container C, class Pred> int count_if(const C& container, const Pred& predicate)
+    {
+        int count = 0;
+        const auto* it = container.data();
+        for (const auto* end = it + container.size(); it != end; ++it)
+        {
+            if (predicate(*it))
+                ++count;
+        }
+        return count;
+    }
+
+    /** @returns the number of elements equal to `item`, in any contiguous container */
+    template<contiguous_container C, class T> int count(const C& container, const T& item)
+    {
+        return count_if(container, [&item](const auto& elem) { return elem == item; });
+    }
+
+    /** @returns true when both contiguous containers hold equal elements in the same order */
+    template<contiguous_container A, contiguous_container B> bool equal(const A& a, const B& b)
+    {
+        const size_t size = size_t(a.size());
+        if (size != size_t(b.size())) return false;
+        const auto* x = a.data();
+        const auto* y = b.data();
+        for (size_t i = 0; i < size; ++i)
+        {
+            if (!(x[i] == y[i]))
+                return false;
+        }
+        return true;
+    }
+
+    /**
+     * @brief Erases each item which equals an earlier item, and keeps the order of the rest.
+     *        Each item compares with every kept item, so the cost grows with the square of the size.
+     * @returns the number of erased items
+     */
+    template<class T> int erase_duplicates(std::vector<T>& v)
+    {
+        T* data = v.data();
+        size_t kept = 0;
+        for (size_t i = 0, n = v.size(); i < n; ++i)
+        {
+            const bool repeated = rpp::find(rpp::range(data, kept), data[i]) != nullptr;
+            if (!repeated)
+            {
+                if (i != kept)
+                    data[kept] = std::move(data[i]);
+                ++kept;
+            }
+        }
+        const int erased = int(v.size() - kept);
+        v.erase(v.begin() + ptrdiff_t(kept), v.end());
+        return erased;
+    }
+
+    /**
+     * @brief Binary search in a contiguous container which is sorted in ascending order
+     * @returns the index of the first element which is not less than `item`, or size() when every element is less
+     */
+    template<contiguous_container C, class T> int lower_bound(const C& container, const T& item)
+    {
+        const auto* data = container.data();
+        int first = 0;
+        int count = int(container.size());
+        while (count > 0)
+        {
+            const int half = count / 2;
+            if (data[first + half] < item)
+            {
+                first += half + 1;
+                count -= half + 1;
+            }
+            else
+            {
+                count = half;
+            }
+        }
+        return first;
+    }
+
+    /////////////////////////////////////////////////////////////////////////////////////
+
     template<class T> T sum_all(const std::vector<T>& v)
     {
         T sum {};
@@ -572,7 +655,7 @@ namespace rpp
     template<class T, class A>
     inline bool operator==(const std::vector<T, A>& a, const std::vector<T, A>& b) noexcept
     {
-        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin());
+        return rpp::equal(a, b);
     }
 
     template<class T, class A>
