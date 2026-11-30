@@ -76,7 +76,7 @@ Protect that number.
 - Sleeps in this repo are 1ms to 10ms. `rpp::sleep_ms(50)` and above needs a
   reason. Never put a sleep inside a loop.
 - **A timeout the case expects to elapse is 5ms or 10ms.** That covers every
-  `delay()`, `wait_readable()`, `connect()` and `accept()` timeout, every `poll()`
+  `delay()`, `wait_readable()`, `recv()`, `connect()` and `accept()` timeout, every `poll()`
   and every `wait_pop()` a case waits out. A longer value needs a written reason in
   the case, and a hard cap is one second. A wall wait slows the whole suite and
   proves nothing more than a short one.

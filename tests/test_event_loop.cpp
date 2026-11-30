@@ -2068,6 +2068,89 @@ TestImpl(test_event_loop)
         AssertLess(wall.elapsed_millis(), 100.0);
         AssertNotEqual(sock.last_err_type(), rpp::socket::SE_NONE);
     }
+
+    // ─── recv: the loop receives once the socket is readable ────
+    TestCaseCoro(recv_waits_on_the_loop_until_data_arrives)
+    {
+        connect_pair();
+        loop->post([this]{ peer.send("hello", 5); }); // the loop runs it after the coroutine suspends
+        char buf[16] = {};
+        const int n = co_await client.recv(*loop, buf, sizeof(buf), rpp::seconds(1)); // hang guard, the post releases it
+        assert_on_main_thread();
+        AssertThat(n, 5);
+        AssertThat(rpp::strview(buf, n), "hello");
+        AssertThat(loop->background_tasks(), 0);
+    }
+
+    TestCaseCoro(recv_returns_zero_on_timeout)
+    {
+        connect_pair();
+        char buf[16];
+        const int n = co_await loop->recv(client, buf, sizeof(buf), rpp::millis(10));
+        AssertThat(n, 0);
+        AssertTrue(client.good());
+    }
+
+    TestCaseCoro(recv_returns_minus_one_when_the_peer_closes)
+    {
+        connect_pair();
+        peer.close();
+        char buf[16];
+        const int n = co_await client.recv(*loop, buf, sizeof(buf), rpp::seconds(1)); // hang guard, the close releases it
+        AssertThat(n, -1);
+        AssertTrue(client.bad());
+    }
+
+    static void count_errors(void* context, LogSeverity severity, const char* /*message*/, int /*len*/)
+    {
+        if (severity == LogSeverityError) static_cast<std::atomic_int*>(context)->fetch_add(1);
+    }
+
+    // a close is how the owner cancels the wait, so it is no error to log
+    TestCaseCoro(recvfrom_returns_minus_one_when_the_socket_closes)
+    {
+        rpp::socket receiver = rpp::make_udp_randomport(rpp::SO_NonBlock);
+        AssertTrue(receiver.good());
+        loop->post([&]{ receiver.close(); });
+        std::atomic_int errors { 0 };
+        rpp::add_log_handler(&errors, &count_errors);
+        char buf[16];
+        rpp::ipaddress from;
+        const rpp::Duration hang_guard = rpp::seconds(1); // the close releases it
+        const int n = co_await receiver.recvfrom(*loop, from, buf, sizeof(buf), hang_guard);
+        rpp::remove_log_handler(&errors, &count_errors);
+        AssertThat(n, -1);
+        AssertThat(errors.load(), 0);
+    }
+
+    TestCaseCoro(recvfrom_receives_a_datagram_on_the_loop)
+    {
+        rpp::socket receiver = rpp::make_udp_randomport(rpp::SO_NonBlock);
+        rpp::socket sender = rpp::make_udp_randomport(rpp::SO_NonBlock);
+        AssertTrue(receiver.good());
+        AssertTrue(sender.good());
+        const rpp::ipaddress4 to{"127.0.0.1", receiver.port()};
+        loop->post([&]{ sender.sendto(to, "ping", 4); });
+        char buf[16] = {};
+        rpp::ipaddress from;
+        const rpp::Duration hang_guard = rpp::seconds(1); // the post releases it
+        const int n = co_await receiver.recvfrom(*loop, from, buf, sizeof(buf), hang_guard);
+        assert_on_main_thread();
+        AssertThat(n, 4);
+        AssertThat(rpp::strview(buf, n), "ping");
+        AssertThat(from.port(), sender.port());
+    }
+
+    TestCaseCoro(is_readable_waits_on_the_loop)
+    {
+        connect_pair();
+        const bool idle = co_await client.is_readable(*loop, rpp::millis(10));
+        AssertFalse(idle);
+        loop->post([this]{ peer.send("hi", 2); });
+        const bool readable = co_await client.is_readable(*loop, rpp::seconds(1)); // hang guard, the post releases it
+        AssertTrue(readable);
+        AssertThat(client.available(), 2);
+    }
 #endif // !__EMSCRIPTEN__
 
     // NOLINTEND(cppcoreguidelines-avoid-capturing-lambda-coroutines)

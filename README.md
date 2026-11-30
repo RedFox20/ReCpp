@@ -1821,7 +1821,7 @@ Single-threaded event loop that serializes coroutine completions. Unlike `thread
 | [`run_async(Func&& fut_or_cb)`](src/rpp/event_loop.h#L835) | Run a delegate on the pool or await an `rpp::future`, and resume on the loop thread. A `std::future` does not compile |
 | [`async_launcher_awaiter<T>`](src/rpp/event_loop.h#L777) | Await a future launcher without a blocking worker after the launcher returns |
 | [`fork(Func&& coro_factory)`](src/rpp/event_loop.h#L594) | Fork a concurrent coroutine path (fire-and-forget, tracked internally) |
-| [`join_forks(Duration timeout)`](src/rpp/event_loop.h#L1107) | Event-driven join: suspend until all forks complete or timeout expires |
+| [`join_forks(Duration timeout)`](src/rpp/event_loop.h#L1153) | Event-driven join: suspend until all forks complete or timeout expires |
 | [`num_forks()`](src/rpp/event_loop.h#L633) | Number of active forked coroutines |
 | [`drain_forks()`](src/rpp/event_loop.h#L641) | Check completed forks for exceptions and clear them |
 | [`await(semaphore&, Duration)`](src/rpp/event_loop.h#L864) | Wait for semaphore signal, resume on loop thread |
@@ -1829,13 +1829,15 @@ Single-threaded event loop that serializes coroutine completions. Unlike `thread
 | [`await_pop(concurrent_queue<T>&, Duration)`](src/rpp/event_loop.h#L892) | Pop from queue returning `optional<T>`, resume on loop thread |
 | [`post(delegate<void()> callback)`](src/rpp/event_loop.h#L679) | Post a callback to execute on the loop thread (like `run_on_main_thread`) |
 | [`post_resume(coro_handle<> handle)`](src/rpp/event_loop.h#L671) | Post a raw coroutine handle resume to the loop thread |
-| [`resume_on_loop()`](src/rpp/event_loop.h#L1122) | `co_await` to unconditionally reschedule the current coroutine onto the loop thread |
+| [`resume_on_loop()`](src/rpp/event_loop.h#L1168) | `co_await` to unconditionally reschedule the current coroutine onto the loop thread |
 | [`delay(Duration duration)`](src/rpp/event_loop.h#L928) | Park on the loop timer queue, resume on the loop thread at the deadline. No pool worker sleeps |
 | [`pending_waiters()`](src/rpp/event_loop.h#L366) | Number of delay() timers and socket waits pending on the loop thread |
 | [`wait_readable(socket& sock, Duration timeout)`](src/rpp/event_loop.h#L968) | Suspend until the socket has data, a closed peer or an error. False on timeout |
 | [`wait_writable(socket& sock, Duration timeout)`](src/rpp/event_loop.h#L977) | Suspend until the socket accepts a send() or completed a connect. False on timeout |
 | [`accept(socket& listener, Duration timeout)`](src/rpp/event_loop.h#L1036) | Wait on the loop thread until the listener has a pending connection, then accept it. Invalid socket on timeout |
 | [`connect(socket& sock, const ipaddress& addr, Duration timeout)`](src/rpp/event_loop.h#L1014) | Non-blocking connect which completes through wait_writable(). True when connected |
+| [`recv(socket& sock, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1071) | Wait on the loop thread until the socket is readable, then receive. 0 on timeout, -1 when the socket closed or failed |
+| [`recvfrom(socket& sock, ipaddress& from, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1081) | Wait on the loop thread until a datagram arrives, then receive it and its sender. 0 on timeout, -1 on a close or error |
 | [`time_frame`](src/rpp/event_loop.h#L164) | Snapshot of the loop clock, so a detached time source cannot strand a pending wait |
 | [`set_time_source(AtomicTimeSource* clock)`](src/rpp/event_loop.h#L277) | Attach a warpable clock, or null for wall-clock time. Every call waits for the readers to drop the old one |
 | [`current_time()`](src/rpp/event_loop.h#L289) | The loop's current time: the attached clock's virtual time, else the monotonic wall clock |
@@ -2386,7 +2388,7 @@ Full cross-platform TCP/UDP socket wrapper with IPv4/IPv6 support.
 | [`ipaddress6`](src/rpp/sockets.h#L419) | IPv6 convenience wrapper |
 | [`ipinterface`](src/rpp/sockets.h#L451) | Network interface info (name, addr, netmask, broadcast, gateway) |
 | [`socket`](src/rpp/sockets.h#L496) | Full TCP/UDP socket with send, recv, select, etc. |
-| [`socket_poller`](src/rpp/sockets.h#L1503) | A poll set with a wake handle. poll() returns on a ready entry, the timeout, or a wake() from any thread |
+| [`socket_poller`](src/rpp/sockets.h#L1551) | A poll set with a wake handle. poll() returns on a ready entry, the timeout, or a wake() from any thread |
 
 ### raw_address Methods
 
@@ -2404,43 +2406,46 @@ Full cross-platform TCP/UDP socket wrapper with IPv4/IPv6 support.
 | [`send(const void* data, int numBytes)`](src/rpp/sockets.h#L684) | Send data |
 | [`recv(void* buf, int maxBytes)`](src/rpp/sockets.h#L804) | Receive data |
 | [`sendto(const ipaddress& addr, const void* data, int numBytes)`](src/rpp/sockets.h#L718) | UDP send to address |
-| [`recvfrom(ipaddress& addr, void* buf, int maxBytes)`](src/rpp/sockets.h#L834) | UDP receive with source address |
+| [`recvfrom(ipaddress& addr, void* buf, int maxBytes)`](src/rpp/sockets.h#L849) | UDP receive with source address |
 | [`flush()`](src/rpp/sockets.h#L754) | Flush pending data |
-| [`peek(void* buf, int maxBytes)`](src/rpp/sockets.h#L827) | Peek at incoming data without consuming |
+| [`peek(void* buf, int maxBytes)`](src/rpp/sockets.h#L842) | Peek at incoming data without consuming |
 | [`skip(int bytes)`](src/rpp/sockets.h#L777) | Skip incoming bytes |
 | [`available()`](src/rpp/sockets.h#L788) | Bytes available to read |
-| [`select(int millis)`](src/rpp/sockets.h#L1191) | Wait for socket readability |
+| [`select(int millis)`](src/rpp/sockets.h#L1239) | Wait for socket readability |
 | [`good()`](src/rpp/sockets.h#L592) / [`bad()`](src/rpp/sockets.h#L594) | Socket state |
-| [`set_nagle(bool enable)`](src/rpp/sockets.h#L1028) | Enable/disable Nagle's algorithm |
-| [`set_dscp(int dscp)`](src/rpp/sockets.h#L1046) | Set the DSCP of every packet the socket sends. Windows ignores IP_TOS, so it returns false there |
-| [`get_dscp()`](src/rpp/sockets.h#L1049) | Get the DSCP of the packets the socket sends, or -1 on error and on Windows |
-| [`send_arp_request(const raw_address& target)`](src/rpp/sockets.h#L1487) | Broadcast an ARP request for `target` from a make_arp() socket. A request for address() announces this host |
+| [`set_nagle(bool enable)`](src/rpp/sockets.h#L1076) | Enable/disable Nagle's algorithm |
+| [`set_dscp(int dscp)`](src/rpp/sockets.h#L1094) | Set the DSCP of every packet the socket sends. Windows ignores IP_TOS, so it returns false there |
+| [`get_dscp()`](src/rpp/sockets.h#L1097) | Get the DSCP of the packets the socket sends, or -1 on error and on Windows |
+| [`send_arp_request(const raw_address& target)`](src/rpp/sockets.h#L1535) | Broadcast an ARP request for `target` from a make_arp() socket. A request for address() announces this host |
 
 ### socket Static Methods
 
 | Method | Description |
 |--------|-------------|
-| [`socket::listen(localAddr, ipp, opt)`](src/rpp/sockets.h#L1297) | Create a listening server socket |
-| [`socket::listen_to(localAddr, ipp, opt)`](src/rpp/sockets.h#L1306) | Create a listening server socket |
-| [`socket::accept(timeoutMillis)`](src/rpp/sockets.h#L1350) | Accept an incoming connection |
-| [`socket::connect(remoteAddr, opt)`](src/rpp/sockets.h#L1372) | Connect to an address |
-| [`socket::connect_to(remoteAddr, opt)`](src/rpp/sockets.h#L1437) | Connect by hostname and port |
-| [`socket::connect_start(remoteAddr, opt)`](src/rpp/sockets.h#L1392) | Start a non-blocking connect and return at once. Poll for PF_Write, then call connect_finish() |
-| [`socket::connect_start(remoteAddr, millis, opt)`](src/rpp/sockets.h#L1402) | Start a non-blocking connect, and the OS ends the attempt by `millis` |
-| [`socket::connect_finish(opt)`](src/rpp/sockets.h#L1409) | Read the result of connect_start() once the socket is writable. True when connected |
-| [`socket::accept(Loop& loop, timeout)`](src/rpp/sockets.h#L1360) | Awaitable accept on an event loop, a wrapper for event_loop::accept() |
-| [`socket::connect(Loop& loop, remoteAddr, timeout)`](src/rpp/sockets.h#L1420) | Awaitable connect on an event loop, a wrapper for event_loop::connect() |
-| [`socket::make_arp(iface, opt)`](src/rpp/sockets.h#L1479) | Open a Linux packet socket for the ARP frames of an interface. It needs CAP_NET_RAW, and its close is slow |
-| [`poll_entry`](src/rpp/sockets.h#L1270) | One socket in a poll set, with its own flags and its own ready result |
-| [`socket_poller::add(socket& sock, PollFlag events)`](src/rpp/sockets.h#L1518) | Add a socket to the next poll. Returns its index for ready() |
-| [`socket_poller::poll(int timeoutMillis, const HasWork& has_work)`](src/rpp/sockets.h#L1532) | Arm the wake, skip the poll when has_work() is true, else poll. Returns the number of ready entries |
-| [`socket_poller::wake()`](src/rpp/sockets.h#L1543) | End a poll in progress from any thread, a no-op when no poll is armed |
-| [`socket_poller::ready(int index)`](src/rpp/sockets.h#L1522) | True when the entry fired in the last poll. An error or a hangup fires too |
-| [`socket_poller::can_wake()`](src/rpp/sockets.h#L1524) | True when wake() can end a poll. Without it a caller polls in short slices |
-| [`socket::poll(std::span<poll_entry> entries, int timeoutMillis)`](src/rpp/sockets.h#L1285) | Poll a set of sockets, each with its own flags. An error or a hangup also marks an entry ready |
+| [`socket::listen(localAddr, ipp, opt)`](src/rpp/sockets.h#L1345) | Create a listening server socket |
+| [`socket::listen_to(localAddr, ipp, opt)`](src/rpp/sockets.h#L1354) | Create a listening server socket |
+| [`socket::accept(timeoutMillis)`](src/rpp/sockets.h#L1398) | Accept an incoming connection |
+| [`socket::connect(remoteAddr, opt)`](src/rpp/sockets.h#L1420) | Connect to an address |
+| [`socket::connect_to(remoteAddr, opt)`](src/rpp/sockets.h#L1485) | Connect by hostname and port |
+| [`socket::connect_start(remoteAddr, opt)`](src/rpp/sockets.h#L1440) | Start a non-blocking connect and return at once. Poll for PF_Write, then call connect_finish() |
+| [`socket::connect_start(remoteAddr, millis, opt)`](src/rpp/sockets.h#L1450) | Start a non-blocking connect, and the OS ends the attempt by `millis` |
+| [`socket::connect_finish(opt)`](src/rpp/sockets.h#L1457) | Read the result of connect_start() once the socket is writable. True when connected |
+| [`socket::accept(Loop& loop, timeout)`](src/rpp/sockets.h#L1408) | Awaitable accept on an event loop, a wrapper for event_loop::accept() |
+| [`socket::connect(Loop& loop, remoteAddr, timeout)`](src/rpp/sockets.h#L1468) | Awaitable connect on an event loop, a wrapper for event_loop::connect() |
+| [`socket::recv(Loop& loop, buffer, maxBytes, timeout)`](src/rpp/sockets.h#L824) | Awaitable recv on an event loop, a wrapper for event_loop::recv() |
+| [`socket::recvfrom(Loop& loop, from, buffer, maxBytes, timeout)`](src/rpp/sockets.h#L872) | Awaitable recvfrom on an event loop, a wrapper for event_loop::recvfrom() |
+| [`socket::is_readable(Loop& loop, timeout)`](src/rpp/sockets.h#L974) | Awaitable readable wait on an event loop, a wrapper for event_loop::wait_readable() |
+| [`socket::make_arp(iface, opt)`](src/rpp/sockets.h#L1527) | Open a Linux packet socket for the ARP frames of an interface. It needs CAP_NET_RAW, and its close is slow |
+| [`poll_entry`](src/rpp/sockets.h#L1318) | One socket in a poll set, with its own flags and its own ready result |
+| [`socket_poller::add(socket& sock, PollFlag events)`](src/rpp/sockets.h#L1566) | Add a socket to the next poll. Returns its index for ready() |
+| [`socket_poller::poll(int timeoutMillis, const HasWork& has_work)`](src/rpp/sockets.h#L1580) | Arm the wake, skip the poll when has_work() is true, else poll. Returns the number of ready entries |
+| [`socket_poller::wake()`](src/rpp/sockets.h#L1556) | End a poll in progress from any thread, a no-op when no poll is armed |
+| [`socket_poller::ready(int index)`](src/rpp/sockets.h#L1570) | True when the entry fired in the last poll. An error or a hangup fires too |
+| [`socket_poller::can_wake()`](src/rpp/sockets.h#L1572) | True when wake() can end a poll. Without it a caller polls in short slices |
+| [`socket::poll(std::span<poll_entry> entries, int timeoutMillis)`](src/rpp/sockets.h#L1333) | Poll a set of sockets, each with its own flags. An error or a hangup also marks an entry ready |
 | [`protocol_info`](src/rpp/sockets.h#L86) | Describes socket protocol version, address family, type and protocol |
-| [`make_udp_randomport(opt, bind_address)`](src/rpp/sockets.h#L1554) | Creates an INADDR_ANY UDP socket bound to a random port |
-| [`make_tcp_randomport(opt, bind_address)`](src/rpp/sockets.h#L1560) | Creates an INADDR_ANY TCP listener bound to a random port |
+| [`make_udp_randomport(opt, bind_address)`](src/rpp/sockets.h#L1602) | Creates an INADDR_ANY UDP socket bound to a random port |
+| [`make_tcp_randomport(opt, bind_address)`](src/rpp/sockets.h#L1608) | Creates an INADDR_ANY TCP listener bound to a random port |
 
 ### Example: IP Addresses
 
@@ -2563,6 +2568,37 @@ std::vector<int> ready;
 int numReady = rpp::socket::poll(sockets, ready, /*timeoutMillis=*/100);
 for (int idx : ready)
     handleSocket(*sockets[idx]);
+```
+
+### Example: Sockets on an Event Loop
+
+The loop thread polls every waiting socket, so a coroutine waits for data with no pool worker, and the coroutine
+never blocks. A close of the socket cancels the wait.
+
+```cpp
+rpp::event_task serve(rpp::event_loop& loop, rpp::socket& listener)
+{
+    rpp::socket client = co_await listener.accept(loop, rpp::seconds(5));
+    char buf[512];
+    for (;;)
+    {
+        // 0 on timeout, -1 when the peer closed or the socket failed
+        const int n = co_await client.recv(loop, buf, sizeof(buf), rpp::seconds(30));
+        if (n <= 0) break;
+        client.send(buf, n);
+    }
+}
+
+rpp::event_task listen_udp(rpp::event_loop& loop, rpp::socket& udp)
+{
+    char buf[1500];
+    rpp::ipaddress from;
+    const int n = co_await udp.recvfrom(loop, from, buf, sizeof(buf), rpp::millis(500));
+    if (n > 0)
+        LogInfo("%d bytes from %s", n, from.str());
+    if (co_await udp.is_readable(loop, rpp::millis(500))) // waits, and leaves the read to the caller
+        process(udp.recv_data());
+}
 ```
 
 ### Example: Network Interfaces
