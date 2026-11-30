@@ -33,7 +33,7 @@ gate, #65 changeset 6.
 compiler defects to retest when a compiler moves.
 
 **The follow-ups, ranked.** B16 no longer reaches a module. Since 2.2 no header reaches
-`<future>`, so all nine modules are clean, and `RppPromiseModuleOnly` gates it.
+`<future>`, so all nine modules are clean, and `tools/check_includes.py banned` gates it.
 B8 costs one trait, which a module importer does not get and an includer does. B19, B20, B21 and B22 are dormant. No module exports a std name, and
 dropping `rpp.std` retired that shape for good. B36 keeps GCC under TSAN on the header path.
 
@@ -1116,7 +1116,7 @@ drops, or when a project sets the option.
 | Bug | Compiler | What dies | What guards it today |
 |---|---|---|---|
 | ~~B23~~ | gcc-14 | The whole modules build, on C++23, from a clean configure. gcc ran out of module source locations on 44 modules, then mis-merged a global module declaration | Fixed. Eight header groups cut one translation unit from 39 imports to 8, and both standards build clean. A C++23 modules CI row now covers it. See `BUGS.md` C28 |
-| **B16** | gcc-14 | An importer of a module whose fragment includes `<future>` crashes on `std::promise` at `-O1` and above, at `propagate_necessity` | Since 2.2 no header reaches `<future>`, so every module is clean. `RppPromiseModuleOnly` gates it |
+| **B16** | gcc-14 | An importer of a module whose fragment includes `<future>` crashes on `std::promise` at `-O1` and above, at `propagate_necessity` | Since 2.2 no header reaches `<future>`, so every module is clean. `tools/check_includes.py banned` gates it |
 | ~~B18~~ | gcc-14 | An importer which built an `rpp::concurrent_queue` crashed at `-O1` and above, at `nonnull_arg_p`, through `rpp.threading` and `rpp` too | Fixed. `__builtin_memmove` names no declaration for gcc to attach to the module, and `RppQueueModuleOnly` builds that shape at `-O2`. See `BUGS.md` C27 |
 | **B19** | gcc-14 | A module which exports `std::exception_ptr` writes an interface no importer can read | No module exports a std name. An importer includes `<exception>` |
 | **B20** | gcc-14 | A module which exports `std::swap` after including `<future>` loses the generic `std::swap`, and the interface fails | No module exports a std name, so nothing reaches this |

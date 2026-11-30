@@ -5,11 +5,10 @@
 #include "timepoint.h"
 #include <memory>
 #include <unordered_set>
-#include <chrono> // high_resolution_clock, a second clock beside the rpp::TimePoint under test
 #include <cstdarg>
 #include <cstdlib> // getenv
 #include <cassert>
-#include <thread>
+#include <time.h> // clock_gettime
 
 #ifdef _WIN32
 #  define WIN32_LEAN_AND_MEAN 1
@@ -818,6 +817,28 @@ namespace rpp
         spin_sleep_for_us(milliseconds * 1000ull, full_spin);
     }
 
+#if !RPP_CORTEX_M_ARCH
+    // the OS clock, so the spin never measures itself with the rpp::TimePoint under test
+    static uint64_t os_monotonic_ns() noexcept
+    {
+    #ifdef _WIN32
+        static const int64_t freq = []
+        {
+            LARGE_INTEGER f;
+            QueryPerformanceFrequency(&f);
+            return f.QuadPart;
+        }();
+        LARGE_INTEGER t;
+        QueryPerformanceCounter(&t);
+        return uint64_t(t.QuadPart / freq) * 1'000'000'000ull + uint64_t(t.QuadPart % freq) * 1'000'000'000ull / uint64_t(freq);
+    #else
+        timespec t;
+        clock_gettime(CLOCK_MONOTONIC, &t);
+        return uint64_t(t.tv_sec) * 1'000'000'000ull + uint64_t(t.tv_nsec);
+    #endif
+    }
+#endif
+
     void test::spin_sleep_for_us(uint64_t microseconds, bool full_spin) noexcept
     {
 #if RPP_CORTEX_M_ARCH
@@ -849,24 +870,18 @@ namespace rpp
             : "cc"
         );
 #else
-        // NOTE: high_resolution_clock might not be available on some target systems
-        //       which would require a fallback to rolling our own.
-        //       However, we want to avoid using rpp/timer.h here, since that would
-        //       introduce a circular dependency in the testing framework and not test
-        //       the timer.h implementation.
-        auto start = std::chrono::high_resolution_clock::now();
-        auto end = start + std::chrono::nanoseconds(microseconds * 1000ull);
+        const uint64_t end_ns = os_monotonic_ns() + microseconds * 1000ull;
         while (true)
         {
-            auto remaining = (end - std::chrono::high_resolution_clock::now());
-            if (remaining <= std::chrono::nanoseconds::zero())
+            const uint64_t now_ns = os_monotonic_ns();
+            if (now_ns >= end_ns)
                 break;
 
             // if we have more than win32 timeslice + suspend remaining, it's safe to sleep the thread
-            constexpr int suspend_ms = 5;
-            if (!full_spin && remaining > std::chrono::milliseconds(16+suspend_ms))
+            constexpr unsigned int suspend_ms = 5;
+            if (!full_spin && (end_ns - now_ns) > (16 + suspend_ms) * 1'000'000ull)
             {
-                std::this_thread::sleep_for(std::chrono::milliseconds(suspend_ms));
+                rpp::sleep_ms(suspend_ms);
             }
         }
 #endif

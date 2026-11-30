@@ -458,7 +458,8 @@ instantiates a large template, and the binary grows with every call site.
 
 - Never include `<algorithm>`, `<functional>`, `<chrono>`, `<regex>`, `<future>`, `<filesystem>`,
   `<random>`, `<format>`, `<iomanip>`, `<fstream>`, `<locale>`, `<sstream>`, `<ranges>`, `<bitset>`,
-  `<iostream>`, `<charconv>`, `<numeric>`, `<mutex>` or `<condition_variable>`. The rule holds in tests too.
+  `<iostream>`, `<charconv>`, `<numeric>`, `<mutex>` or `<condition_variable>`. The rule holds in tests too,
+  and `tools/check_includes.py banned --check` fails CI on each one.
   On g++ 13 `<algorithm>` adds 8.8k preprocessed lines and `<functional>` 11k to a file which already has
   `<vector>` and `<string>`. `<utility>` adds 100, so it stays allowed.
 - Name the replacement in the finding. A range-for loop is always an accepted replacement.
@@ -476,7 +477,10 @@ instantiates a large template, and the binary grows with every call site.
   | `std::remove_if` and `erase` | `rpp::erase_if(v, pred)`, `rpp::erase_first_if`, `rpp::erase_item` |
   | `std::min_element`, `std::max_element` | `rpp::find_smallest(v, selector)`, `rpp::find_largest(v, selector)` |
   | `std::accumulate` | `rpp::sum_all(v)` |
-  | `std::fill`, `std::copy`, `std::reverse`, `std::iota`, `std::for_each` | a range-for loop |
+  | `std::fill`, `std::reverse`, `std::is_sorted` | `rpp::fill(v, x)`, `rpp::reverse(v)`, `rpp::is_sorted(v)` or `rpp::is_sorted(v, less)` |
+  | `std::copy` | `rpp::append(v, other)` for two vectors, else a range-for loop |
+  | `std::iota`, `std::for_each` | a range-for loop |
+  | `std::mutex`, `std::lock_guard`, `std::unique_lock`, `std::condition_variable` | `rpp::mutex`, `rpp::lock_guard`, `rpp::unique_lock` from `mutex.h`, `rpp::condition_variable` |
   | `std::min`, `std::max`, `std::clamp`, `std::abs` | `rpp::min`, `rpp::max` and `rpp::abs` from `minmax.h`, `rpp::clamp` from `math.h` |
   | `std::function`, `std::bind`, `std::invoke` | `rpp::delegate<R(Args...)>`, `rpp::delegate<Sig>{this, &C::method}` |
   | `std::less`, `std::greater`, `std::ref` | a lambda, a small comparison struct, or a pointer |

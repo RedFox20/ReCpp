@@ -7,7 +7,6 @@
 #include <atomic>
 #include <deque>
 #include <memory> // std::shared_ptr
-#include <mutex> // std::lock_guard, std::unique_lock
 #include <stdexcept> // std::runtime_error
 #include <thread>
 #include <type_traits> // std::is_trivially_destructible_v, std::is_same_v, std::conditional_t
@@ -430,7 +429,7 @@ TestImpl(test_mutex)
     TestCase(mutex_is_one_constant_initialized_word)
     {
         static constinit rpp::mutex m;
-        std::lock_guard guard { m };
+        rpp::lock_guard guard { m };
         bool taken = true;
         std::thread([&] { taken = m.try_lock(); }).join(); // a std::mutex owner which calls try_lock() is undefined
         AssertThat(taken, false);
@@ -600,7 +599,7 @@ TestImpl(test_mutex)
     TestCase(spin_lock_for_gives_up_on_a_held_mutex)
     {
         rpp::mutex m;
-        std::unique_lock held { m };
+        rpp::unique_lock held { m };
         bool owned = true;
         std::thread([&] { owned = rpp::spin_lock_for(m, rpp::millis(2)).owns_lock(); }).join();
         AssertThat(owned, false);
@@ -681,7 +680,7 @@ TestImpl(test_mutex)
 
     static void lock_and_enter(guarded_counter& s, int /*i*/) noexcept
     {
-        std::lock_guard guard { s.m };
+        rpp::lock_guard guard { s.m };
         s.enter();
     }
 
@@ -742,7 +741,7 @@ TestImpl(test_mutex)
         thread_group lockers { 6, s, [](guarded_counter& s, int) {
             for (int i = 0; i < 300; ++i)
             {
-                std::lock_guard guard { s.m };
+                rpp::lock_guard guard { s.m };
                 s.enter();
                 rpp::yield();
             }
@@ -827,8 +826,8 @@ TestImpl(test_mutex)
             const int b = next < t ? t : next;
             for (int i = 0; i < 2'000; ++i)
             {
-                std::lock_guard first { s.m[a] };
-                std::lock_guard second { s.m[b] };
+                rpp::lock_guard first { s.m[a] };
+                rpp::lock_guard second { s.m[b] };
                 ++s.count[a];
                 ++s.count[b];
             }
@@ -837,8 +836,7 @@ TestImpl(test_mutex)
         for (int count : s->count) AssertThat(count, 4'000);
     }
 
-    // a bounded queue sleeps on both sides, and every wait relocks the mutex under contention.
-    // The producers hold a std::unique_lock and the consumers an rpp::unique_lock, so both relock paths run
+    // a bounded queue sleeps on both sides, and every wait relocks the mutex under contention
     TestCase(a_bounded_queue_hands_every_item_to_one_consumer)
     {
         struct queue
@@ -854,7 +852,7 @@ TestImpl(test_mutex)
             {
                 if (t < 4)
                 {
-                    std::unique_lock lock { q.m };
+                    rpp::unique_lock lock { q.m };
                     q.not_full.wait(lock, [&] { return q.items.size() < 8; });
                     q.items.push_back(i);
                     q.not_empty.notify_one();

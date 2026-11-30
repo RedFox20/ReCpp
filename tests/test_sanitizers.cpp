@@ -32,7 +32,6 @@ const char* __tsan_default_suppressions() { // NOLINT(bugprone-reserved-identifi
 #include <atomic> // std::atomic_int
 #include <initializer_list> // std::initializer_list
 #include <memory> // std::make_unique
-#include <mutex> // std::lock_guard
 #include <sched.h> // sched_setaffinity
 #include <stdexcept> // std::logic_error
 #include <thread> // std::thread
@@ -103,8 +102,8 @@ TestImpl(test_sanitizers)
         expect_lock_order = true;
         for (int first : { 0, 1 }) // the second round takes the locks in the other order
         {
-            std::lock_guard outer { m[first] };
-            std::lock_guard inner { m[1 - first] };
+            rpp::lock_guard outer { m[first] };
+            rpp::lock_guard inner { m[1 - first] };
         }
         expect_lock_order = false;
         AssertThat(lock_order_reports.load(), 1);

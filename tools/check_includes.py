@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Include hygiene checker for src/rpp.
 
-Five checks and a selftest, each with a --check gate for CI:
+Six checks and a selftest, each with a --check gate for CI:
 
   selftest        runs the import-order scan over crafted sources, and pins what each names
   self-contained  every header compiles alone, twice, with nothing included before it
   import-order    an #include that follows an import, or an import inside a header
+  banned          an #include of a std header which R16 of recpp-review bans, tests included
   rpp-includes    an rpp name a header uses without including the header that declares it
   unused          an #include that the header still compiles without
   missing         a file that uses a std facility it does not include itself
@@ -24,6 +25,7 @@ the deletion test cannot tell that apart from a stale include. Mark the line
 Usage:
   tools/check_includes.py self-contained [--check]
   tools/check_includes.py import-order [--check]
+  tools/check_includes.py banned [--check]
   tools/check_includes.py rpp-includes [--check]
   tools/check_includes.py unused [--check] [--only strview.h]
   tools/check_includes.py missing [--check]
@@ -621,11 +623,31 @@ def check_import_order() -> list[str]:
     file. A std header parsed after the import re-declares them, and GCC 14 stops with about
     a thousand redefinition errors. Clang accepts the same file, so only GCC catches it.
     """
-    # a header under tests/ carries the same rule, so the walk reads every source extension
+    return [f for f in (scan_import_order(p, _read(p)) for p in sources()) if f]
+
+
+def sources() -> list[str]:
+    """Every source file of src/rpp and tests/. A header under tests/ carries the same rules."""
     files = ([f'{SRC}/{f}' for f in sorted(os.listdir(SRC)) if f.endswith(SOURCES)]
              + sorted(f'{r}/{f}' for r, _, fs in os.walk('tests') for f in fs
                       if f.endswith(SOURCES)))
-    return [f for f in (scan_import_order(p, _read(p)) for p in sorted(set(files))) if f]
+    return sorted(set(files))
+
+
+# R16 of recpp-review: each one adds thousands of preprocessed lines to every includer
+BANNED = ('algorithm', 'functional', 'chrono', 'regex', 'future', 'filesystem', 'random', 'format',
+          'iomanip', 'fstream', 'locale', 'sstream', 'ranges', 'bitset', 'iostream', 'charconv',
+          'numeric', 'mutex', 'condition_variable')
+
+
+def check_banned() -> list[str]:
+    """No source includes a std header which R16 bans, and tests/ follows the same rule."""
+    found = []
+    for path in sources():
+        src = _read(path)
+        found += [f'{path}:{src.count(chr(10), 0, m.start(1)) + 1}: #include <{m.group(1)}>'
+                  for m in INCLUDE_RE.finditer(src) if m.group(1) in BANNED]
+    return found
 
 
 # every extension the walk reads. A case below names one, so the table drives this list.
@@ -772,18 +794,19 @@ def _check_referenced_all() -> list[str]:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('mode', choices=['self-contained', 'unused', 'missing', 'import-order',
-                                 'rpp-includes', 'selftest', 'all'])
+                                 'banned', 'rpp-includes', 'selftest', 'all'])
     ap.add_argument('--check', action='store_true', help='exit 1 when a finding remains')
     ap.add_argument('--only', help='limit the unused scan to one header')
     a = ap.parse_args()
 
-    every = ['selftest', 'self-contained', 'import-order', 'rpp-includes', 'missing', 'unused']
+    every = ['selftest', 'self-contained', 'import-order', 'banned', 'rpp-includes', 'missing', 'unused']
     modes = every if a.mode == 'all' else [a.mode]
     gated = 0
     for mode in modes:
         if mode == 'selftest':       found, gate = (lambda r: (r, len(r)))(check_selftest())
         elif mode == 'self-contained': found, gate = (lambda r: (r, len(r)))(check_self_contained())
         elif mode == 'import-order': found, gate = (lambda r: (r, len(r)))(check_import_order())
+        elif mode == 'banned':       found, gate = (lambda r: (r, len(r)))(check_banned())
         elif mode == 'rpp-includes':
             import rpp_decls
             try:
