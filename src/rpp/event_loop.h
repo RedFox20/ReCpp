@@ -1038,6 +1038,52 @@ namespace rpp
             return accept_awaiter{ *this, listener, timeout };
         }
 
+        /** @brief Awaiter which waits on the loop thread until `sock` is readable, then receives into `buffer`. */
+        struct RPP_CORO_RETURN_TYPE recv_awaiter : socket_awaiter
+        {
+            rpp::ipaddress* from; // recvfrom() fills it, and null calls recv()
+            void* buffer;
+            int max_bytes;
+
+            recv_awaiter(event_loop& loop, rpp::socket& sock, rpp::ipaddress* from, void* buffer, int max_bytes,
+                         rpp::Duration timeout) noexcept
+                : socket_awaiter{loop, sock, socket::PF_Read, timeout}, from{from}, buffer{buffer}, max_bytes{max_bytes} {}
+            /** @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed */
+            int await_resume() const noexcept
+            {
+                if (!ready) return 0;
+                if (sock.bad()) return -1; // a close cancels the wait, and recvfrom() asserts on a closed socket
+                if (from)
+                    return sock.recvfrom(*from, buffer, max_bytes);
+                else
+                    return sock.recv(buffer, max_bytes);
+            }
+        };
+
+        /**
+         * @brief Receives from `sock` on the loop thread once data arrives, see socket::recv().
+         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @code
+         *     char buf[512];
+         *     int n = co_await loop.recv(sock, buf, sizeof(buf), rpp::millis(500));
+         * @endcode
+         */
+        RPP_CORO_WRAPPER recv_awaiter recv(rpp::socket& sock RPP_LIFETIMEBOUND, void* buffer, int max_bytes,
+                                           rpp::Duration timeout) noexcept
+        {
+            return recv_awaiter{ *this, sock, nullptr, buffer, max_bytes, timeout };
+        }
+
+        /**
+         * @brief Receives a datagram from `sock` on the loop thread once one arrives, see socket::recvfrom().
+         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         */
+        RPP_CORO_WRAPPER recv_awaiter recvfrom(rpp::socket& sock RPP_LIFETIMEBOUND, rpp::ipaddress& from RPP_LIFETIMEBOUND,
+                                               void* buffer, int max_bytes, rpp::Duration timeout) noexcept
+        {
+            return recv_awaiter{ *this, sock, &from, buffer, max_bytes, timeout };
+        }
+
         /**
          * @brief Awaiter that suspends the caller until all forks complete or timeout expires.
          *

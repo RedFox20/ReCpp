@@ -8,6 +8,11 @@ names the fix. Git holds the story, and a longer entry is noise every agent read
 
 ## Open
 
+### B39. A loop `recvfrom()` asserts when another thread closes the socket inside `await_resume()`
+`event_loop::recv_awaiter::await_resume()` checks `sock.bad()` with no lock, then calls `socket::recvfrom()`. A `close()`
+on another thread between the two makes `recvfrom()` hit `Assert(type() == ST_Datagram)` at `sockets.cpp:1049`. A plain
+`poll()` and `recvfrom()` pair has the same window. A fix: `recvfrom()` returns -1 with `EBADF` for a closed socket.
+
 ### B38. `accept()` polls fd -1 until its timeout after a `close()` on another thread
 A `close()` between the handle check of `accept()` and `os_handle()` in `poll()` gives `poll()` the handle -1.
 `::poll()` skips a negative fd, so the call waits for the whole timeout, and `accept(-1)` never returns.

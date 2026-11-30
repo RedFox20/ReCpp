@@ -813,6 +813,21 @@ namespace rpp
         }
 
         /**
+         * @brief Receives on an event loop without a pool worker, see event_loop::recv().
+         *        A template, so this header needs no event_loop.h.
+         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @code
+         *     int n = co_await sock.recv(loop, buf, sizeof(buf), rpp::millis(500));
+         * @endcode
+         */
+        template<class Loop>
+        RPP_CORO_WRAPPER auto recv(Loop& loop RPP_LIFETIMEBOUND, void* buffer, int maxBytes, rpp::Duration timeout) noexcept
+            -> decltype(loop.recv(*this, buffer, maxBytes, timeout))
+        {
+            return loop.recv(*this, buffer, maxBytes, timeout);
+        }
+
+        /**
          * Peek bytes from remote socket, return number of bytes peeked.
          * Automatically closes TCP socket during critical failure and returns -1
          * If there is no data to peek, this function returns 0
@@ -842,6 +857,23 @@ namespace rpp
         int recvfrom_timeout(ipaddress& from, void* buffer, int maxBytes, int timeout) noexcept
         {
             return wait_available(timeout) ? recvfrom(from, buffer, maxBytes) : 0;
+        }
+
+        /**
+         * @brief Receives a datagram on an event loop without a pool worker, see event_loop::recvfrom().
+         *        A template, so this header needs no event_loop.h.
+         * @returns the bytes received, 0 when `timeout` passed, -1 when the socket closed or failed
+         * @code
+         *     rpp::ipaddress from;
+         *     int n = co_await sock.recvfrom(loop, from, buf, sizeof(buf), rpp::millis(500));
+         * @endcode
+         */
+        template<class Loop>
+        RPP_CORO_WRAPPER auto recvfrom(Loop& loop RPP_LIFETIMEBOUND, ipaddress& from RPP_LIFETIMEBOUND,
+                                       void* buffer, int maxBytes, rpp::Duration timeout) noexcept
+            -> decltype(loop.recvfrom(*this, from, buffer, maxBytes, timeout))
+        {
+            return loop.recvfrom(*this, from, buffer, maxBytes, timeout);
         }
 
         /**
@@ -928,6 +960,22 @@ namespace rpp
          * @return TRUE if there's data available, FALSE otherwise.
          */
         bool wait_available(int millis = 1000) noexcept;
+
+        /**
+         * @brief Waits on an event loop until the socket has data, a closed peer or an error,
+         *        see event_loop::wait_readable(). A template, so this header needs no event_loop.h.
+         * @returns true when recv() will not block, false when `timeout` passed
+         * @code
+         *     if (co_await sock.is_readable(loop, rpp::millis(500)))
+         *         std::string text = sock.recv_str();
+         * @endcode
+         */
+        template<class Loop>
+        RPP_CORO_WRAPPER auto is_readable(Loop& loop RPP_LIFETIMEBOUND, rpp::Duration timeout) noexcept
+            -> decltype(loop.wait_readable(*this, timeout))
+        {
+            return loop.wait_readable(*this, timeout);
+        }
 
 
         // Sends a request and waits until an answer is returned
