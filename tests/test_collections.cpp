@@ -145,6 +145,13 @@ TestImpl(test_collections)
         AssertThat(range(empty).size(), 0u); // reads data() and size(), never begin() of an empty array
     }
 
+    TestCase(range_reads_a_temporary_array_in_one_expression)
+    {
+        const auto make = [] { return std::array<int, 3> { 1, 2, 3 }; };
+        AssertThat(*rpp::find_if(range(make()), [](int x) { return x == 2; }), 2);
+        AssertThat(range(make(), 2).size(), 2u);
+    }
+
     TestCase(push_unique)
     {
         std::vector<std::string> v { "1"s, "2"s, "3"s, "4"s, "5"s };
@@ -421,6 +428,40 @@ TestImpl(test_collections)
         AssertThat(lower_bound(v, 0), 0);
         AssertThat(lower_bound(v, 9), 5);
         AssertThat(lower_bound(std::array<int, 0>{}, 1), 0);
+    }
+
+    TestCase(fill_sets_every_element)
+    {
+        std::array<int, 3> a { 1, 2, 3 };
+        fill(a, 7);
+        AssertThat(a[0], 7);
+        AssertThat(a[2], 7);
+        std::vector<std::string> v { "x"s, "y"s };
+        fill(v, "z"s);
+        AssertThat(v, (std::vector<std::string>{ "z"s, "z"s }));
+    }
+
+    TestCase(reverse_swaps_the_elements_in_place)
+    {
+        std::vector<int> odd { 1, 2, 3 };
+        reverse(odd);
+        AssertThat(odd, (std::vector<int>{ 3, 2, 1 }));
+        std::array<int, 4> even { 1, 2, 3, 4 };
+        reverse(even);
+        AssertTrue(equal(even, std::vector<int>{ 4, 3, 2, 1 }));
+        std::vector<int> empty;
+        reverse(empty);
+        AssertThat(empty.size(), 0u);
+    }
+
+    TestCase(is_sorted_checks_the_order_by_less_or_a_comparison)
+    {
+        AssertTrue(is_sorted(std::vector<int>{ 1, 2, 2, 5 }));
+        AssertFalse(is_sorted(std::vector<int>{ 1, 3, 2 }));
+        AssertTrue(is_sorted(std::vector<int>{}));
+        auto descending = [](int a, int b) { return a > b; };
+        AssertTrue(is_sorted(std::array<int, 3>{ 9, 4, 4 }, descending));
+        AssertFalse(is_sorted(std::array<int, 3>{ 4, 9, 4 }, descending));
     }
 
     TestCase(vector_find_if)

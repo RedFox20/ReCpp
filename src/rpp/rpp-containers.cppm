@@ -45,6 +45,9 @@ export namespace rpp {
     using rpp::equal;
     using rpp::erase_duplicates;
     using rpp::lower_bound;
+    using rpp::fill;
+    using rpp::reverse;
+    using rpp::is_sorted;
     using rpp::sum_all;
     using rpp::transform;
     using rpp::sort;

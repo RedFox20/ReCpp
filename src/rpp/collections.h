@@ -101,6 +101,20 @@ namespace rpp
         return { container.data(), n };
     }
 
+    /** @brief A read-only range over a contiguous container, which also binds a temporary for one full expression */
+    template<contiguous_container C>
+    auto range(const C& container) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    {
+        return { container.data(), size_t(container.size()) };
+    }
+
+    /** @brief A read-only range over the first `n` elements of a contiguous container, also of a temporary */
+    template<contiguous_container C>
+    auto range(const C& container, size_t n) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    {
+        return { container.data(), n };
+    }
+
     /**
      * @brief Create a sub-range of the given container starting at the given index
      * @param start The starting index of the range
@@ -595,6 +609,41 @@ namespace rpp
             }
         }
         return first;
+    }
+
+    /** @brief Assigns `value` to every element of a contiguous container */
+    template<contiguous_container C, class T> void fill(C& container, const T& value)
+    {
+        auto* it = container.data();
+        for (auto* end = it + container.size(); it != end; ++it)
+            *it = value;
+    }
+
+    /** @brief Reverses the order of the elements of a contiguous container, in place */
+    template<contiguous_container C> void reverse(C& container)
+    {
+        auto* data = container.data();
+        const size_t size = size_t(container.size());
+        for (size_t i = 0; i < size / 2; ++i)
+            std::swap(data[i], data[size - 1 - i]);
+    }
+
+    /** @returns true when no element of a contiguous container is less than the one before it, by `less` */
+    template<contiguous_container C, class Less> bool is_sorted(const C& container, const Less& less)
+    {
+        const auto* data = container.data();
+        for (size_t i = 1, n = size_t(container.size()); i < n; ++i)
+        {
+            if (less(data[i], data[i - 1]))
+                return false;
+        }
+        return true;
+    }
+
+    /** @returns true when the elements of a contiguous container are in ascending order */
+    template<contiguous_container C> bool is_sorted(const C& container)
+    {
+        return is_sorted(container, [](const auto& a, const auto& b) { return a < b; });
     }
 
     /////////////////////////////////////////////////////////////////////////////////////
