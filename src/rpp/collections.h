@@ -6,6 +6,7 @@
 #include <vector>
 #include "sort.h" // rpp::contiguous_container
 #include "type_traits.h" // has_contains_memb
+#include <cstring> // memcmp, which RPP_BUILTIN_MEMCMP names where no builtin exists
 #include <stdexcept>
 
 namespace rpp
@@ -84,6 +85,13 @@ namespace rpp
     element_range<element_type_with_const<C>> range(C& container) noexcept
     {
         return { &*container.begin(), &*container.end() };
+    }
+
+    /** @brief A range over every element of a contiguous container, which never dereferences end() */
+    template<contiguous_container C>
+    auto range(C& container) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    {
+        return { container.data(), size_t(container.size()) };
     }
 
     /** @brief A range over the first `n` elements of a contiguous container, such as std::array */
@@ -365,7 +373,7 @@ namespace rpp
     }
 
     /** @returns a pointer to the value of `key` in a map, such as std::unordered_map or std::map, or null */
-    template<class Map, class K> requires requires(Map& map, const K& key) { map.find(key)->second; }
+    template<class Map, class K> requires requires(Map& map, const K& key) { typename Map::mapped_type; map.find(key)->second; }
     auto find(Map& map, const K& key) noexcept -> decltype(&map.find(key)->second)
     {
         auto it = map.find(key);
@@ -529,6 +537,9 @@ namespace rpp
         if (size != size_t(b.size())) return false;
         const auto* x = a.data();
         const auto* y = b.data();
+        using X = std::remove_cvref_t<decltype(*x)>;
+        if constexpr (std::is_same_v<X, std::remove_cvref_t<decltype(*y)>> && std::is_integral_v<X>)
+            return size == 0 || RPP_BUILTIN_MEMCMP(x, y, size * sizeof(X)) == 0;
         for (size_t i = 0; i < size; ++i)
         {
             if (!(x[i] == y[i]))
@@ -655,7 +666,7 @@ namespace rpp
     template<class T, class A>
     inline bool operator==(const std::vector<T, A>& a, const std::vector<T, A>& b) noexcept
     {
-        return rpp::equal(a, b);
+        return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin());
     }
 
     template<class T, class A>

@@ -470,7 +470,7 @@ instantiates a large template, and the binary grows with every call site.
   | `std::find_if`, `std::any_of`, `std::all_of`, `std::none_of` | `rpp::find_if`, `rpp::any_of`, `rpp::all_of`, `rpp::none_of` from `collections.h` |
   | `std::count_if`, `std::count` | `rpp::count_if(v, pred)`, `rpp::count(v, x)` |
   | `std::equal` | `rpp::equal(a, b)` |
-  | `std::unique` and `erase` | `rpp::erase_duplicates(v)` |
+  | `std::unique` and `erase` | `rpp::erase_duplicates(v)` on a short vector. It erases every repeat, adjacent or not, in O(n²) |
   | `std::lower_bound`, `std::binary_search` | `rpp::lower_bound(v, x)`, which returns an index |
   | `std::remove_if` and `erase` | `rpp::erase_if(v, pred)`, `rpp::erase_first_if`, `rpp::erase_item` |
   | `std::min_element`, `std::max_element` | `rpp::find_smallest(v, selector)`, `rpp::find_largest(v, selector)` |

@@ -3863,43 +3863,43 @@ Container utilities, non-owning ranges, and ergonomic algorithms.
 
 | Type | Description |
 |------|-------------|
-| [`element_range<T>`](src/rpp/collections.h#L15) | Non-owning view over contiguous elements |
-| [`index_range`](src/rpp/collections.h#L130) | Integer range with optional step |
+| [`element_range<T>`](src/rpp/collections.h#L16) | Non-owning view over contiguous elements |
+| [`index_range`](src/rpp/collections.h#L138) | Integer range with optional step |
 
 ### Range Construction
 
 | Function | Description |
 |----------|-------------|
-| [`range(data, size)`](src/rpp/collections.h#L70) | Create element range from pointer + size |
-| [`range(vector)`](src/rpp/collections.h#L76) | Create element range from vector |
-| [`range(count)`](src/rpp/collections.h#L180) | Create integer range `[0, count)` |
-| [`slice(container, start, count)`](src/rpp/collections.h#L117) | Sub-range of a container |
+| [`range(data, size)`](src/rpp/collections.h#L69) | Create element range from pointer + size |
+| [`range(vector)`](src/rpp/collections.h#L71) | Create element range from vector |
+| [`range(count)`](src/rpp/collections.h#L188) | Create integer range `[0, count)` |
+| [`slice(container, start, count)`](src/rpp/collections.h#L125) | Sub-range of a container |
 
 ### Container Algorithms
 
 | Function | Description |
 |----------|-------------|
-| [`pop_back(vector)`](src/rpp/collections.h#L188) | Pop last element with return value |
-| [`pop_front(container)`](src/rpp/collections.h#L197) | Removes and returns the first item of a container with pop_front(), such as std::deque |
-| [`push_unique(vector, item)`](src/rpp/collections.h#L206) | Push only if not already present |
-| [`erase_item(vector, item)`](src/rpp/collections.h#L214) | Erase first matching item |
-| [`erase_back_swap(vector, i)`](src/rpp/collections.h#L265) | O(1) erase by swapping with last element |
-| [`contains(container, item)`](src/rpp/collections.h#L337) | Check membership |
-| [`find(vector, item)`](src/rpp/collections.h#L355) | Find element (returns iterator) |
-| [`find(map, key)`](src/rpp/collections.h#L369) | Returns a pointer to the value of a key in std::unordered_map or std::map, or null |
-| [`find_if(vector, predicate)`](src/rpp/collections.h#L396) | Returns a pointer to the first element which matches the predicate, or null |
-| [`find_smallest(range, selector)`](src/rpp/collections.h#L438) | Find minimum by selector |
-| [`find_largest(range, selector)`](src/rpp/collections.h#L460) | Find maximum by selector |
-| [`any_of(vector, predicate)`](src/rpp/collections.h#L478) | True if any element matches predicate |
-| [`all_of(vector, predicate)`](src/rpp/collections.h#L487) | True if all elements match predicate |
-| [`none_of(vector, predicate)`](src/rpp/collections.h#L496) | True if no elements match predicate |
-| [`count_if(container, predicate)`](src/rpp/collections.h#L507) | Counts the elements which match the predicate, in any contiguous container |
-| [`count(container, item)`](src/rpp/collections.h#L520) | Counts the elements equal to the item, in any contiguous container |
-| [`equal(a, b)`](src/rpp/collections.h#L526) | True when two contiguous containers hold equal elements in the same order |
-| [`erase_duplicates(vector)`](src/rpp/collections.h#L545) | Erases each item which equals an earlier item, and keeps the order. Returns the number erased |
-| [`lower_bound(container, item)`](src/rpp/collections.h#L568) | Binary search in a sorted container. Returns the index of the first element not less than the item |
-| [`sum_all(vector)`](src/rpp/collections.h#L591) | Sum all elements |
-| [`append(vector, other)`](src/rpp/collections.h#L345) | Append one vector to another |
+| [`pop_back(vector)`](src/rpp/collections.h#L196) | Pop last element with return value |
+| [`pop_front(container)`](src/rpp/collections.h#L205) | Removes and returns the first item of a container with pop_front(), such as std::deque |
+| [`push_unique(vector, item)`](src/rpp/collections.h#L214) | Push only if not already present |
+| [`erase_item(vector, item)`](src/rpp/collections.h#L222) | Erase first matching item |
+| [`erase_back_swap(vector, i)`](src/rpp/collections.h#L273) | O(1) erase by swapping with last element |
+| [`contains(container, item)`](src/rpp/collections.h#L345) | Check membership |
+| [`find(vector, item)`](src/rpp/collections.h#L363) | Find element (returns iterator) |
+| [`find(map, key)`](src/rpp/collections.h#L377) | Returns a pointer to the value of a key in std::unordered_map or std::map, or null |
+| [`find_if(vector, predicate)`](src/rpp/collections.h#L404) | Returns a pointer to the first element which matches the predicate, or null |
+| [`find_smallest(range, selector)`](src/rpp/collections.h#L446) | Find minimum by selector |
+| [`find_largest(range, selector)`](src/rpp/collections.h#L468) | Find maximum by selector |
+| [`any_of(vector, predicate)`](src/rpp/collections.h#L486) | True if any element matches predicate |
+| [`all_of(vector, predicate)`](src/rpp/collections.h#L495) | True if all elements match predicate |
+| [`none_of(vector, predicate)`](src/rpp/collections.h#L504) | True if no elements match predicate |
+| [`count_if(container, predicate)`](src/rpp/collections.h#L515) | Counts the elements which match the predicate, in any contiguous container |
+| [`count(container, item)`](src/rpp/collections.h#L528) | Counts the elements equal to the item, in any contiguous container |
+| [`equal(a, b)`](src/rpp/collections.h#L534) | True when two contiguous containers hold equal elements in the same order |
+| [`erase_duplicates(vector)`](src/rpp/collections.h#L556) | Erases each item which equals an earlier item, and keeps the order. Returns the number erased |
+| [`lower_bound(container, item)`](src/rpp/collections.h#L579) | Binary search in a sorted container. Returns the index of the first element not less than the item |
+| [`sum_all(vector)`](src/rpp/collections.h#L602) | Sum all elements |
+| [`append(vector, other)`](src/rpp/collections.h#L353) | Append one vector to another |
 
 ### Example: element_range & index_range
 

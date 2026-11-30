@@ -141,6 +141,8 @@ TestImpl(test_collections)
         AssertThat(range(ca, 2)[1], 6);
         range(a, 3)[2] = 30;
         AssertThat(a[2], 30);
+        std::array<int, 0> empty {};
+        AssertThat(range(empty).size(), 0u); // reads data() and size(), never begin() of an empty array
     }
 
     TestCase(push_unique)
@@ -396,6 +398,9 @@ TestImpl(test_collections)
         AssertFalse(equal(v, reordered));
         AssertFalse(equal(v, shorter));
         AssertTrue(equal(std::vector<int>{}, std::array<int, 0>{}));
+        std::vector<std::string> words { "a"s, "b"s };
+        AssertTrue(equal(words, std::array<std::string, 2>{ "a"s, "b"s })); // no memcmp for a class type
+        AssertFalse(equal(words, std::array<std::string, 2>{ "a"s, "c"s }));
     }
 
     TestCase(erase_duplicates_keeps_the_first_of_each_item_in_order)
