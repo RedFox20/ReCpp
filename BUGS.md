@@ -546,7 +546,8 @@ modules were clean. Measured after the split, each at `-O2`:
 Before 2.2, a consumer met this defect only when it imported `rpp.future`.
 
 `tools/check_includes.py banned` is the gate. It fails a source in `src/rpp` or `tests/` which
-includes `<future>` or another header that R16 bans.
+includes `<future>` or another header that R16 bans. It reads direct includes only, so a std or
+system header which includes `<future>` passes it.
 
 Ten headers reached `<future>` before the split, and `future_types.h` was the only direct
 includer. None reaches it since 2.2, which removed `future.h` and `std_future_awaiter`.

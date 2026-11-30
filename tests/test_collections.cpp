@@ -148,7 +148,8 @@ TestImpl(test_collections)
     TestCase(range_reads_a_temporary_array_in_one_expression)
     {
         const auto make = [] { return std::array<int, 3> { 1, 2, 3 }; };
-        AssertThat(*rpp::find_if(range(make()), [](int x) { return x == 2; }), 2);
+        const int found = *rpp::find_if(range(make()), [](int x) { return x == 2; }); // copies before the array dies
+        AssertThat(found, 2);
         AssertThat(range(make(), 2).size(), 2u);
     }
 

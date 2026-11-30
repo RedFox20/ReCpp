@@ -3,7 +3,7 @@
 
 Six checks and a selftest, each with a --check gate for CI:
 
-  selftest        runs the import-order scan over crafted sources, and pins what each names
+  selftest        runs the import-order and banned scans over crafted sources, and pins what each names
   self-contained  every header compiles alone, twice, with nothing included before it
   import-order    an #include that follows an import, or an import inside a header
   banned          an #include of a std header which R16 of recpp-review bans, tests included
@@ -640,14 +640,15 @@ BANNED = ('algorithm', 'functional', 'chrono', 'regex', 'future', 'filesystem', 
           'numeric', 'mutex', 'condition_variable')
 
 
+def scan_banned(name: str, src: str) -> list[str]:
+    """Each include of a header which R16 bans, as `name:line: #include <header>`."""
+    return [f'{name}:{src.count(chr(10), 0, m.start(1)) + 1}: #include <{m.group(1)}>'
+            for m in INCLUDE_RE.finditer(src) if m.group(1) in BANNED]
+
+
 def check_banned() -> list[str]:
     """No source includes a std header which R16 bans, and tests/ follows the same rule."""
-    found = []
-    for path in sources():
-        src = _read(path)
-        found += [f'{path}:{src.count(chr(10), 0, m.start(1)) + 1}: #include <{m.group(1)}>'
-                  for m in INCLUDE_RE.finditer(src) if m.group(1) in BANNED]
-    return found
+    return [f for p in sources() for f in scan_banned(p, _read(p))]
 
 
 # every extension the walk reads. A case below names one, so the table drives this list.
@@ -758,6 +759,10 @@ def check_selftest() -> list[str]:
             got = int(found.split(':')[1]) if found else 0
             if got != want:
                 bad.append(f'{name}: the scan named line {got}, not {want}')
+    # the banned gate also reads only a conforming tree, so one probe proves it still reports
+    probe = scan_banned('probe.cpp', '#include <vector>\n// #include <chrono>\n  #include <future>\n')
+    if probe != ['probe.cpp:3: #include <future>']:
+        bad.append(f'probe.cpp: the banned scan named {probe}, not line 3 <future>')
     return bad
 
 

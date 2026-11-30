@@ -5,8 +5,8 @@
 #include <new>      // placement new, which a vector of futures runs
 #include <vector>
 #if _MSC_VER
-// MSVC parses <thread> from the fragment here and needs its time_point operators. <thread>
-// reaches exception_ptr.h, which the gcc-14 include set leaves out. See BUGS.md B28
+// MSVC needs the time_point operators of <thread> before the import. <thread> reaches
+// exception_ptr.h, which the gcc-14 include set leaves out. See BUGS.md B28
 #include <thread> // BUGS.md B28
 #endif
 #if defined(__clang__) || defined(_MSC_VER) || __GNUC__ >= 15

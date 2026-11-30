@@ -836,7 +836,11 @@ TestImpl(test_mutex)
         for (int count : s->count) AssertThat(count, 4'000);
     }
 
-    // a bounded queue sleeps on both sides, and every wait relocks the mutex under contention
+    // a lock type which marks_contended does not match, so wait() takes its generic unlock and lock path
+    struct plain_lock : rpp::unique_lock<rpp::mutex> { using unique_lock::unique_lock; };
+
+    // a bounded queue sleeps on both sides, and every wait relocks the mutex under contention.
+    // The producers hold a plain_lock and the consumers an rpp::unique_lock, so both relock paths run
     TestCase(a_bounded_queue_hands_every_item_to_one_consumer)
     {
         struct queue
@@ -852,7 +856,7 @@ TestImpl(test_mutex)
             {
                 if (t < 4)
                 {
-                    rpp::unique_lock lock { q.m };
+                    plain_lock lock { q.m };
                     q.not_full.wait(lock, [&] { return q.items.size() < 8; });
                     q.items.push_back(i);
                     q.not_empty.notify_one();
