@@ -137,8 +137,9 @@ TestImpl(test_collections)
         std::array<int, 4> a { 1, 2, 3, 4 };
         const std::array<int, 4> ca { 5, 6, 7, 8 };
         AssertThat(range(a).size(), 4u);
-        AssertThat(range(ca, 2).size(), 2u);
-        AssertThat(range(ca, 2)[1], 6);
+        const auto prefix = range(ca, 2);
+        AssertThat(prefix.size(), 2u);
+        AssertThat(prefix[1], 6);
         range(a, 3)[2] = 30;
         AssertThat(a[2], 30);
         std::array<int, 0> empty {};

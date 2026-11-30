@@ -103,14 +103,14 @@ namespace rpp
 
     /** @brief A read-only range over a contiguous container, which also binds a temporary for one full expression */
     template<contiguous_container C>
-    auto range(const C& container RPP_LIFETIMEBOUND) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    element_range<const container_element_t<C>> range(const C& container RPP_LIFETIMEBOUND) noexcept
     {
         return { container.data(), size_t(container.size()) };
     }
 
     /** @brief A read-only range over the first `n` elements of a contiguous container, also of a temporary */
     template<contiguous_container C>
-    auto range(const C& container RPP_LIFETIMEBOUND, size_t n) noexcept -> element_range<std::remove_pointer_t<decltype(container.data())>>
+    element_range<const container_element_t<C>> range(const C& container RPP_LIFETIMEBOUND, size_t n) noexcept
     {
         return { container.data(), n };
     }

@@ -8,7 +8,7 @@
 #include <cstdarg>
 #include <cstdlib> // getenv
 #include <cassert>
-#include <time.h> // clock_gettime
+#include <ctime> // clock_gettime
 
 #ifdef _WIN32
 #  define WIN32_LEAN_AND_MEAN 1
