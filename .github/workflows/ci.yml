@@ -126,6 +126,12 @@ jobs:
         # accepts the same file, so only this gate stops it reaching a GCC build
         run: python3 tools/check_includes.py import-order --check
 
+      - name: Gate, no std header which R16 bans
+        if: matrix.check_includes == 'true'
+        shell: bash
+        # a banned header in a module fragment also reaches every importer, see BUGS.md B16
+        run: python3 tools/check_includes.py banned --check
+
       # the three gates above are pure Python, and they run before this install so a
       # tree with no libclang still gets them
       - name: Install libclang for the gates below

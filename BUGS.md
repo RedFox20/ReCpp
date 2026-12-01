@@ -216,9 +216,9 @@ because no run has measured it beside `<memory>` there.
 run `RppFutureModuleOnly` with no such restriction, and the `RPP_B28_FREE` block in that
 file drives `<memory>` beside a future call.
 
-MSVC needs the opposite. It parses `<thread>` from the fragment and fails without
-`<chrono>`, which gcc-14 forbids here, so `future_module_only.cpp` guards that include on
-`_MSC_VER`.
+MSVC needs the opposite. It parses `<thread>` from the fragment and fails without its
+time_point operators. `<thread>` declares them and reaches exception_ptr.h, which gcc-14 forbids
+here, so `future_module_only.cpp` guards that include on `_MSC_VER`.
 
 **Reduced to libstdc++, with no rpp code.** Report this one upstream. gcc 14.2.0, `-O2`:
 
@@ -545,8 +545,9 @@ modules were clean. Measured after the split, each at `-O2`:
 
 Before 2.2, a consumer met this defect only when it imported `rpp.future`.
 
-`RppPromiseModuleOnly` in `tests/module_consumer/` is the gate. It imports `rpp.threading`,
-instantiates `std::promise` and runs at `-O2`. It failed to build before the split.
+`tools/check_includes.py banned` is the gate. It fails a source in `src/rpp` or `tests/` which
+includes `<future>` or another header that R16 bans. It reads direct includes only, so a std or
+system header which includes `<future>` passes it.
 
 Ten headers reached `<future>` before the split, and `future_types.h` was the only direct
 includer. None reaches it since 2.2, which removed `future.h` and `std_future_awaiter`.

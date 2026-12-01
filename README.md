@@ -1821,7 +1821,7 @@ Single-threaded event loop that serializes coroutine completions. Unlike `thread
 | [`run_async(Func&& fut_or_cb)`](src/rpp/event_loop.h#L835) | Run a delegate on the pool or await an `rpp::future`, and resume on the loop thread. A `std::future` does not compile |
 | [`async_launcher_awaiter<T>`](src/rpp/event_loop.h#L777) | Await a future launcher without a blocking worker after the launcher returns |
 | [`fork(Func&& coro_factory)`](src/rpp/event_loop.h#L594) | Fork a concurrent coroutine path (fire-and-forget, tracked internally) |
-| [`join_forks(Duration timeout)`](src/rpp/event_loop.h#L1153) | Event-driven join: suspend until all forks complete or timeout expires |
+| [`join_forks(Duration timeout)`](src/rpp/event_loop.h#L1155) | Event-driven join: suspend until all forks complete or timeout expires |
 | [`num_forks()`](src/rpp/event_loop.h#L633) | Number of active forked coroutines |
 | [`drain_forks()`](src/rpp/event_loop.h#L641) | Check completed forks for exceptions and clear them |
 | [`await(semaphore&, Duration)`](src/rpp/event_loop.h#L864) | Wait for semaphore signal, resume on loop thread |
@@ -1829,15 +1829,15 @@ Single-threaded event loop that serializes coroutine completions. Unlike `thread
 | [`await_pop(concurrent_queue<T>&, Duration)`](src/rpp/event_loop.h#L892) | Pop from queue returning `optional<T>`, resume on loop thread |
 | [`post(delegate<void()> callback)`](src/rpp/event_loop.h#L679) | Post a callback to execute on the loop thread (like `run_on_main_thread`) |
 | [`post_resume(coro_handle<> handle)`](src/rpp/event_loop.h#L671) | Post a raw coroutine handle resume to the loop thread |
-| [`resume_on_loop()`](src/rpp/event_loop.h#L1168) | `co_await` to unconditionally reschedule the current coroutine onto the loop thread |
+| [`resume_on_loop()`](src/rpp/event_loop.h#L1170) | `co_await` to unconditionally reschedule the current coroutine onto the loop thread |
 | [`delay(Duration duration)`](src/rpp/event_loop.h#L928) | Park on the loop timer queue, resume on the loop thread at the deadline. No pool worker sleeps |
 | [`pending_waiters()`](src/rpp/event_loop.h#L366) | Number of delay() timers and socket waits pending on the loop thread |
 | [`wait_readable(socket& sock, Duration timeout)`](src/rpp/event_loop.h#L968) | Suspend until the socket has data, a closed peer or an error. False on timeout |
 | [`wait_writable(socket& sock, Duration timeout)`](src/rpp/event_loop.h#L977) | Suspend until the socket accepts a send() or completed a connect. False on timeout |
 | [`accept(socket& listener, Duration timeout)`](src/rpp/event_loop.h#L1036) | Wait on the loop thread until the listener has a pending connection, then accept it. Invalid socket on timeout |
 | [`connect(socket& sock, const ipaddress& addr, Duration timeout)`](src/rpp/event_loop.h#L1014) | Non-blocking connect which completes through wait_writable(). True when connected |
-| [`recv(socket& sock, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1071) | Wait on the loop thread until the socket is readable, then receive. 0 on timeout, -1 when the socket closed or failed |
-| [`recvfrom(socket& sock, ipaddress& from, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1081) | Wait on the loop thread until a datagram arrives, then receive it and its sender. 0 on timeout, -1 on a close or error |
+| [`recv(socket& sock, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1073) | Wait on the loop thread until the socket is readable, then receive. 0 when nothing arrived, -1 when the socket closed or failed |
+| [`recvfrom(socket& sock, ipaddress& from, void* buffer, int max_bytes, Duration timeout)`](src/rpp/event_loop.h#L1083) | Wait on the loop thread until a datagram arrives, then receive it and its sender. 0 when nothing arrived, -1 on a close or error |
 | [`time_frame`](src/rpp/event_loop.h#L164) | Snapshot of the loop clock, so a detached time source cannot strand a pending wait |
 | [`set_time_source(AtomicTimeSource* clock)`](src/rpp/event_loop.h#L277) | Attach a warpable clock, or null for wall-clock time. Every call waits for the readers to drop the old one |
 | [`current_time()`](src/rpp/event_loop.h#L289) | The loop's current time: the attached clock's virtual time, else the monotonic wall clock |
@@ -2573,7 +2573,8 @@ for (int idx : ready)
 ### Example: Sockets on an Event Loop
 
 The loop thread polls every waiting socket, so a coroutine waits for data with no pool worker, and the coroutine
-never blocks. A close of the socket cancels the wait.
+never blocks. One coroutine waits on a socket at a time. A close of the socket ends the wait, and the socket must
+stay alive until the coroutine resumes.
 
 ```cpp
 rpp::event_task serve(rpp::event_loop& loop, rpp::socket& listener)
@@ -2582,10 +2583,9 @@ rpp::event_task serve(rpp::event_loop& loop, rpp::socket& listener)
     char buf[512];
     for (;;)
     {
-        // 0 on timeout, -1 when the peer closed or the socket failed
         const int n = co_await client.recv(loop, buf, sizeof(buf), rpp::seconds(30));
-        if (n <= 0) break;
-        client.send(buf, n);
+        if (n < 0) break; // the peer closed or the socket failed
+        if (n > 0) client.send(buf, n); // 0 is a wait which ended with no data
     }
 }
 
@@ -3863,36 +3863,46 @@ Container utilities, non-owning ranges, and ergonomic algorithms.
 
 | Type | Description |
 |------|-------------|
-| [`element_range<T>`](src/rpp/collections.h#L18) | Non-owning view over contiguous elements |
-| [`index_range`](src/rpp/collections.h#L129) | Integer range with optional step |
+| [`element_range<T>`](src/rpp/collections.h#L16) | Non-owning view over contiguous elements |
+| [`index_range`](src/rpp/collections.h#L152) | Integer range with optional step |
 
 ### Range Construction
 
 | Function | Description |
 |----------|-------------|
-| [`range(data, size)`](src/rpp/collections.h#L71) | Create element range from pointer + size |
-| [`range(vector)`](src/rpp/collections.h#L74) | Create element range from vector |
-| [`range(count)`](src/rpp/collections.h#L179) | Create integer range `[0, count)` |
-| [`slice(container, start, count)`](src/rpp/collections.h#L116) | Sub-range of a container |
+| [`range(data, size)`](src/rpp/collections.h#L69) | Create element range from pointer + size |
+| [`range(vector)`](src/rpp/collections.h#L71) | Create element range from vector |
+| [`range(count)`](src/rpp/collections.h#L202) | Create integer range `[0, count)` |
+| [`slice(container, start, count)`](src/rpp/collections.h#L139) | Sub-range of a container |
 
 ### Container Algorithms
 
 | Function | Description |
 |----------|-------------|
-| [`pop_back(vector)`](src/rpp/collections.h#L187) | Pop last element with return value |
-| [`push_unique(vector, item)`](src/rpp/collections.h#L204) | Push only if not already present |
-| [`erase_item(vector, item)`](src/rpp/collections.h#L212) | Erase first matching item |
-| [`erase_back_swap(vector, i)`](src/rpp/collections.h#L263) | O(1) erase by swapping with last element |
-| [`contains(container, item)`](src/rpp/collections.h#L335) | Check membership |
-| [`find(vector, item)`](src/rpp/collections.h#L353) | Find element (returns iterator) |
-| [`find_if(vector, predicate)`](src/rpp/collections.h#L398) | Returns a pointer to the first element which matches the predicate, or null |
-| [`find_smallest(range, selector)`](src/rpp/collections.h#L440) | Find minimum by selector |
-| [`find_largest(range, selector)`](src/rpp/collections.h#L462) | Find maximum by selector |
-| [`any_of(vector, predicate)`](src/rpp/collections.h#L480) | True if any element matches predicate |
-| [`all_of(vector, predicate)`](src/rpp/collections.h#L489) | True if all elements match predicate |
-| [`none_of(vector, predicate)`](src/rpp/collections.h#L498) | True if no elements match predicate |
-| [`sum_all(vector)`](src/rpp/collections.h#L508) | Sum all elements |
-| [`append(vector, other)`](src/rpp/collections.h#L343) | Append one vector to another |
+| [`pop_back(vector)`](src/rpp/collections.h#L210) | Pop last element with return value |
+| [`pop_front(container)`](src/rpp/collections.h#L219) | Removes and returns the first item of a container with pop_front(), such as std::deque |
+| [`push_unique(vector, item)`](src/rpp/collections.h#L228) | Push only if not already present |
+| [`erase_item(vector, item)`](src/rpp/collections.h#L236) | Erase first matching item |
+| [`erase_back_swap(vector, i)`](src/rpp/collections.h#L287) | O(1) erase by swapping with last element |
+| [`contains(container, item)`](src/rpp/collections.h#L359) | Check membership |
+| [`find(vector, item)`](src/rpp/collections.h#L377) | Find element (returns iterator) |
+| [`find(map, key)`](src/rpp/collections.h#L391) | Returns a pointer to the value of a key in std::unordered_map or std::map, or null |
+| [`find_if(vector, predicate)`](src/rpp/collections.h#L418) | Returns a pointer to the first element which matches the predicate, or null |
+| [`find_smallest(range, selector)`](src/rpp/collections.h#L460) | Find minimum by selector |
+| [`find_largest(range, selector)`](src/rpp/collections.h#L482) | Find maximum by selector |
+| [`any_of(vector, predicate)`](src/rpp/collections.h#L500) | True if any element matches predicate |
+| [`all_of(vector, predicate)`](src/rpp/collections.h#L509) | True if all elements match predicate |
+| [`none_of(vector, predicate)`](src/rpp/collections.h#L518) | True if no elements match predicate |
+| [`count_if(container, predicate)`](src/rpp/collections.h#L529) | Counts the elements which match the predicate, in any contiguous container |
+| [`count(container, item)`](src/rpp/collections.h#L542) | Counts the elements equal to the item, in any contiguous container |
+| [`equal(a, b)`](src/rpp/collections.h#L548) | True when two contiguous containers hold equal elements in the same order |
+| [`erase_duplicates(vector)`](src/rpp/collections.h#L570) | Erases each item which equals an earlier item, and keeps the order. Returns the number erased |
+| [`lower_bound(container, item)`](src/rpp/collections.h#L593) | Binary search in a sorted container. Returns the index of the first element not less than the item |
+| [`fill(container, value)`](src/rpp/collections.h#L615) | Assigns the value to every element of a contiguous container |
+| [`reverse(container)`](src/rpp/collections.h#L623) | Reverses the order of the elements of a contiguous container, in place |
+| [`is_sorted(container, less)`](src/rpp/collections.h#L632) | True when no element is less than the one before it. Without `less`, ascending order |
+| [`sum_all(vector)`](src/rpp/collections.h#L651) | Sum all elements |
+| [`append(vector, other)`](src/rpp/collections.h#L367) | Append one vector to another |
 
 ### Example: element_range & index_range
 
