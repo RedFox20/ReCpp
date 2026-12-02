@@ -65,6 +65,17 @@ struct keyed
     bool operator==(const keyed& b) const { return key == b.key && payload == b.payload; }
 };
 
+// counts the compares, which tell insertion_sort() and heap_sort() apart
+struct counting_less
+{
+    size_t* compares;
+    bool operator()(const int& a, const int& b) const
+    {
+        ++*compares;
+        return a < b;
+    }
+};
+
 // an item with its own swap, which a sort finds only through ADL
 struct own_swap
 {
@@ -78,7 +89,7 @@ struct own_swap
     }
 };
 
-// keys in [0, 16), so most keys repeat, and the payload is the original index
+// most keys repeat, and the payload is the original index
 std::vector<keyed> array_keyed(int count)
 {
     srand(104729);
@@ -403,17 +414,37 @@ TestImpl(test_sort)
         check_sort_by_size<std::vector<int>>([](uint32_t r) { return std::vector<int>(1 + r % 4, int(r % 3)); });
     }
 
+    // a reversed list costs insertion_sort() n * (n - 1) / 2 compares, and heap_sort() less than n * n / 4
+    TestCase(sort_gives_a_list_above_the_cutoff_to_heap_sort)
+    {
+        size_t compares = 0;
+        std::vector<int> below = array_reverse(int(TEST_CUTOFF));
+        rpp::sort(below, counting_less{ &compares });
+        AssertEqual(first_unsorted_index(below.data(), below.size()), -1);
+        AssertEqual(compares, TEST_CUTOFF * (TEST_CUTOFF - 1) / 2);
+
+        compares = 0;
+        std::vector<int> above = array_reverse(int(TEST_CUTOFF + 64));
+        rpp::sort(above, counting_less{ &compares });
+        AssertEqual(first_unsorted_index(above.data(), above.size()), -1);
+        if constexpr (TEST_CUTOFF == size_t(RPP_SORT_INSERTION_MAX))
+            AssertLess(compares, above.size() * above.size() / 4);
+    }
+
     TestCase(sort_of_a_std_array_below_and_above_the_cutoff)
     {
         std::array<int, 8> small = { 5, 3, 7, 1, 8, 2, 6, 4 };
         rpp::sort(small);
         AssertThat(small, (std::array<int, 8>{ 1, 2, 3, 4, 5, 6, 7, 8 }));
 
-        std::array<int, TEST_CUTOFF + 50> large {};
+        std::array<int, TEST_CUTOFF + 64> large {};
         for (size_t i = 0; i < large.size(); ++i)
             large[i] = int(large.size() - i);
-        rpp::sort(large);
+        size_t compares = 0;
+        rpp::sort(large, counting_less{ &compares });
         AssertEqual(first_unsorted_index(large.data(), large.size()), -1);
         AssertEqual(large.front(), 1);
+        if constexpr (TEST_CUTOFF == size_t(RPP_SORT_INSERTION_MAX))
+            AssertLess(compares, large.size() * large.size() / 4);
     }
 };

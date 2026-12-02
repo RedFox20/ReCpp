@@ -7,8 +7,9 @@
  */
 #include "config.h"
 #include <stddef.h> // size_t
+#include <stdint.h> // SIZE_MAX
 #include <concepts> // std::same_as
-#include <type_traits> // std::is_pointer
+#include <type_traits> // std::is_trivially_copyable_v, std::is_nothrow_swappable_v
 #include <utility> // std::swap, std::tuple_size
 
 #ifndef RPP_SORT_INSERTION_MAX
@@ -59,7 +60,7 @@ namespace rpp
      */
     template<typename T, typename Comparison>
     NOINLINE void insertion_sort(T* data, size_t count, const Comparison& comparison)
-        noexcept(noexcept(comparison(data[0], data[0])) && noexcept(std::swap(data[0], data[0])))
+        noexcept(noexcept(comparison(data[0], data[0])) && std::is_nothrow_swappable_v<T>)
         requires sort_comparison<T, Comparison>
     {
         for (size_t i = 1; i < count; ++i)
@@ -68,7 +69,7 @@ namespace rpp
             {
                 if (!comparison(data[i], data[i - 1])) // an item in place never moves, so equal items keep their order
                     continue;
-                // one copy per shift is up to 9x faster than a swap per shift at 128 items
+                // one copy per shift beats a swap per shift for a trivially copyable item
                 T value = data[i];
                 size_t hole = i;
                 do
@@ -110,10 +111,10 @@ namespace rpp
      */
     template<typename T, typename Comparison>
     NOINLINE void heap_sort(T* data, size_t count, const Comparison& comparison)
-        noexcept(noexcept(comparison(data[0], data[0])) && noexcept(std::swap(data[0], data[0])))
+        noexcept(noexcept(comparison(data[0], data[0])) && std::is_nothrow_swappable_v<T>)
         requires sort_comparison<T, Comparison>
     {
-        // a swap per level, because a move per level measured as fast for POD and slower for std::vector items
+        // a swap per level, because a move per level is no faster for POD and slower for std::vector items
         using std::swap; // ADL finds the std::string swap, which a std::swap call before <string> misses
         auto sift_down = [&](size_t root, size_t end)
         {
@@ -136,6 +137,7 @@ namespace rpp
         }
     }
 
+    /// Heap sorts a contiguous container with a comparison
     template<typename Container, typename Comparison>
     FINLINE void heap_sort(Container& container, const Comparison& comparison)
         noexcept(noexcept(heap_sort(container.data(), container.size(), comparison)))
@@ -146,7 +148,8 @@ namespace rpp
     }
 
     /**
-     * @brief Sorts with insertion_sort() up to RPP_SORT_INSERTION_MAX items, and with heap_sort() above
+     * @brief Sorts with insertion_sort() up to RPP_SORT_INSERTION_MAX items, and with heap_sort() above.
+     *        It is not stable above RPP_SORT_INSERTION_MAX items
      * @param data The data to sort
      * @param count The number of elements in the data
      * @param comparison bool(T a, T b), true when a < b
@@ -168,7 +171,8 @@ namespace rpp
 
     /**
      * @brief Sorts a contiguous container with a custom comparison.
-     *        A fixed size, such as of std::array, picks the sort at compile time
+     *        A fixed size, such as of std::array, picks the sort at compile time.
+     *        It is not stable above RPP_SORT_INSERTION_MAX items
      * @param container Any container with data(), size() and operator[], such as std::vector
      * @param comparison bool(T a, T b), true when a < b
      */
@@ -180,7 +184,7 @@ namespace rpp
         using fixed = std::remove_cvref_t<Container>;
         if constexpr (requires { std::tuple_size<fixed>::value; })
         {
-            if constexpr (std::tuple_size<fixed>::value <= size_t(RPP_SORT_INSERTION_MAX))
+            if constexpr (RPP_SORT_INSERTION_MAX != 0 && std::tuple_size<fixed>::value <= size_t(RPP_SORT_INSERTION_MAX))
                 insertion_sort(container.data(), container.size(), comparison);
             else
                 heap_sort(container.data(), container.size(), comparison);
