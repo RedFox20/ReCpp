@@ -9,8 +9,8 @@
 #include <stddef.h> // size_t
 #include <stdint.h> // SIZE_MAX
 #include <concepts> // std::same_as
-#include <type_traits> // std::is_trivially_copyable_v, std::is_nothrow_swappable_v
-#include <utility> // std::swap, std::tuple_size
+#include <type_traits> // std::is_nothrow_move_constructible_v, std::is_nothrow_swappable_v
+#include <utility> // std::move, std::swap, std::tuple_size
 
 #ifndef RPP_SORT_INSERTION_MAX
     /// The longest list which rpp::sort() gives to insertion_sort(). A longer list goes to heap_sort().
@@ -60,37 +60,23 @@ namespace rpp
      */
     template<typename T, typename Comparison>
     NOINLINE void insertion_sort(T* data, size_t count, const Comparison& comparison)
-        noexcept(noexcept(comparison(data[0], data[0])) && std::is_nothrow_swappable_v<T>)
+        noexcept(noexcept(comparison(data[0], data[0])) &&
+                 std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T>)
         requires sort_comparison<T, Comparison>
     {
         for (size_t i = 1; i < count; ++i)
         {
-            if constexpr (std::is_trivially_copyable_v<T>)
+            if (!comparison(data[i], data[i - 1])) // an item in place never moves, so equal items keep their order
+                continue;
+            // one move per shift beats a swap per shift, also for std::string on arm64
+            T value = std::move(data[i]);
+            size_t hole = i;
+            do
             {
-                if (!comparison(data[i], data[i - 1])) // an item in place never moves, so equal items keep their order
-                    continue;
-                // one copy per shift beats a swap per shift for a trivially copyable item
-                T value = data[i];
-                size_t hole = i;
-                do
-                {
-                    data[hole] = data[hole - 1];
-                    --hole;
-                } while (hole > 0 && comparison(value, data[hole - 1]));
-                data[hole] = value;
-            }
-            else
-            {
-                // a swap per shift, because a move of std::vector costs about two swaps.
-                // GCC 13 runs std::vector items up to 2x faster in this loop than in a do-while after a guard
-                using std::swap; // ADL finds the std::string swap, which a std::swap call before <string> misses
-                size_t hole = i;
-                while (hole > 0 && comparison(data[hole], data[hole - 1]))
-                {
-                    swap(data[hole - 1], data[hole]);
-                    --hole;
-                }
-            }
+                data[hole] = std::move(data[hole - 1]);
+                --hole;
+            } while (hole > 0 && comparison(value, data[hole - 1]));
+            data[hole] = std::move(value);
         }
     }
 
@@ -156,7 +142,7 @@ namespace rpp
      */
     template<typename T, typename Comparison>
     FINLINE void sort(T* data, size_t count, const Comparison& comparison)
-        noexcept(noexcept(heap_sort(data, count, comparison)))
+        noexcept(noexcept(insertion_sort(data, count, comparison)) && noexcept(heap_sort(data, count, comparison)))
         requires sort_comparison<T, Comparison>
     {
         if constexpr (RPP_SORT_INSERTION_MAX == 0)

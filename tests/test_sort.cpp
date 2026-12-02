@@ -370,16 +370,10 @@ TestImpl(test_sort)
     }
 
     // a qualified std::swap call misses the swap of the item type, and moves the item 3 times
-    TestCase(insertion_sort_and_heap_sort_call_the_swap_of_the_item_type)
+    TestCase(heap_sort_calls_the_swap_of_the_item_type)
     {
         const auto less = [](const own_swap& a, const own_swap& b) { return a < b; };
         std::vector<own_swap> items = { { "d" }, { "b" }, { "c" }, { "a" } };
-        own_swap::swaps = 0;
-        rpp::insertion_sort(items, less);
-        AssertEqual(items.front().name, "a");
-        AssertGreater(own_swap::swaps, 0);
-
-        items = { { "d" }, { "b" }, { "c" }, { "a" } };
         own_swap::swaps = 0;
         rpp::heap_sort(items, less);
         AssertEqual(items.front().name, "a");

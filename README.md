@@ -4771,12 +4771,12 @@ Define the macro for the whole build, never per file. A module consumer gets the
 |----------|-------------|
 | [`RPP_SORT_INSERTION_MAX`](src/rpp/sort.h#L18) | The longest list which `sort()` gives to `insertion_sort()`, and a longer list goes to `heap_sort()` |
 | [`insertion_sort(data, count, comparison)`](src/rpp/sort.h#L62) | Sorts in place with a comparator, stable and fast for a short list |
-| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L98) | Sorts any contiguous container with a comparator |
-| [`heap_sort(data, count, comparison)`](src/rpp/sort.h#L113) | Sorts in O(n log n) with no allocation, and can change the order of equal items |
-| [`heap_sort(container, comparison)`](src/rpp/sort.h#L142) | Heap sorts any contiguous container with a comparator |
-| [`sort(data, count, comparison)`](src/rpp/sort.h#L158) | Sorts with `insertion_sort()` or `heap_sort()`, which the count picks |
-| [`sort(container)`](src/rpp/sort.h#L203) | Sorts any contiguous container in ascending order |
-| [`sort(container, comparison)`](src/rpp/sort.h#L180) | Sorts any contiguous container with a comparator |
+| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L84) | Sorts any contiguous container with a comparator |
+| [`heap_sort(data, count, comparison)`](src/rpp/sort.h#L99) | Sorts in O(n log n) with no allocation, and can change the order of equal items |
+| [`heap_sort(container, comparison)`](src/rpp/sort.h#L128) | Heap sorts any contiguous container with a comparator |
+| [`sort(data, count, comparison)`](src/rpp/sort.h#L144) | Sorts with `insertion_sort()` or `heap_sort()`, which the count picks |
+| [`sort(container)`](src/rpp/sort.h#L189) | Sorts any contiguous container in ascending order |
+| [`sort(container, comparison)`](src/rpp/sort.h#L166) | Sorts any contiguous container with a comparator |
 
 A contiguous container has `data()`, `size()` and `operator[]`, which `std::vector` and
 `rpp::element_range` both answer. `collections.h` adds two more overloads. One takes an
