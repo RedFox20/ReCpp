@@ -150,6 +150,9 @@ namespace rpp
         /**
          * @brief Appends a float or double with a chosen number of decimals.
          *        The write(float) and write(double) overloads are limited to 6 decimals.
+         *        The text is fixed-point with no exponent, and the integral part caps at UINT64_MAX on every CPU.
+         *        It writes at most maxDecimals fraction digits and drops the rest, but 0 decimals rounds to a whole number.
+         *        writef() takes a printf format such as %.17g or %g.
          * @param value Float or double value to append
          * @param maxDecimals Maximum decimal digits to write, clamped to [0, 1074]
          */

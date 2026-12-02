@@ -532,89 +532,89 @@ while (text.next(line, '\n'))
 | [`to_double(str, len, end)`](src/rpp/strview.h#L113) | C-locale specific, simplified atof that also outputs the end of parsed string |
 | [`to_int(str, len, end)`](src/rpp/strview.h#L123) | Fast locale-agnostic atoi |
 | [`to_inthx(str, len, end)`](src/rpp/strview.h#L144) | Fast locale-agnostic atoi for HEX strings |
-| [`_tostring(buffer, value)`](src/rpp/strview.h#L168) | Fast locale-agnostic itoa/ftoa for int, float, double |
-| [`replace(str, len, chOld, chNew)`](src/rpp/strview.h#L1516) | Replaces characters in a string buffer |
-| [`concat(a, b, ...)`](src/rpp/strview.h#L1375) | Concatenates multiple strviews into std::string |
-| [`to_lower(str, len)`](src/rpp/strview.h#L1496) | Converts string to lowercase |
-| [`to_upper(str, len)`](src/rpp/strview.h#L1501) | Converts string to uppercase |
-| [`operator""_sv`](src/rpp/strview.h#L1269) | String literal for creating `strview` |
+| [`_tostring(buffer, value)`](src/rpp/strview.h#L171) | Fast locale-agnostic itoa/ftoa for int, float, double |
+| [`replace(str, len, chOld, chNew)`](src/rpp/strview.h#L1519) | Replaces characters in a string buffer |
+| [`concat(a, b, ...)`](src/rpp/strview.h#L1378) | Concatenates multiple strviews into std::string |
+| [`to_lower(str, len)`](src/rpp/strview.h#L1499) | Converts string to lowercase |
+| [`to_upper(str, len)`](src/rpp/strview.h#L1504) | Converts string to uppercase |
+| [`operator""_sv`](src/rpp/strview.h#L1272) | String literal for creating `strview` |
 | [`strcontains(str, len, ch)`](src/rpp/strview.h#L78) | Checks if character is found within a string |
 | [`strcontainsi(str, len, ch)`](src/rpp/strview.h#L79) | Case-insensitive character search |
 | [`strequals(s1, s2, len)`](src/rpp/strview.h#L85) | Case-sensitive string equality for given length |
 | [`strequalsi(s1, s2, len)`](src/rpp/strview.h#L86) | Case-insensitive string equality for given length |
 | [`to_int64(str, len, end)`](src/rpp/strview.h#L133) | Fast locale-agnostic string to 64-bit integer |
 | [`utf8len(c_str)`](src/rpp/strview.h#L227) | Returns int length of a UTF-8 C-string |
-| [`views::next_token(self, out, searchFn)`](src/rpp/strview.h#L240) | Splits the next token off a `strview` or `ustrview`, which `next()` uses |
+| [`views::next_token(self, out, searchFn)`](src/rpp/strview.h#L243) | Splits the next token off a `strview` or `ustrview`, which `next()` uses |
 | [`utf16len(u_str)`](src/rpp/strview.h#L233) | Returns int length of a UTF-16 C-string |
 
 ### Utility Parsers
 
 | Class | Description |
 |-------|-------------|
-| [`line_parser`](src/rpp/strview.h#L1533) | Parses an input buffer for individual lines, returned trimmed of `\r` or `\n` |
-| [`keyval_parser`](src/rpp/strview.h#L1571) | Parses a buffer for `Key=Value` pairs, returned one by one with `read_next` |
-| [`bracket_parser`](src/rpp/strview.h#L1620) | Parses a buffer for balanced-parentheses structures |
+| [`line_parser`](src/rpp/strview.h#L1536) | Parses an input buffer for individual lines, returned trimmed of `\r` or `\n` |
+| [`keyval_parser`](src/rpp/strview.h#L1574) | Parses a buffer for `Key=Value` pairs, returned one by one with `read_next` |
+| [`bracket_parser`](src/rpp/strview.h#L1623) | Parses a buffer for balanced-parentheses structures |
 
 ### strview Class
 
-[`struct strview`](src/rpp/strview.h#L266) — Non-owning string token for efficient parsing. Represents a weak reference string with start pointer and length.
+[`struct strview`](src/rpp/strview.h#L269) — Non-owning string token for efficient parsing. Represents a weak reference string with start pointer and length.
 
 | Method | Description |
 |--------|-------------|
-| [`to_int()`](src/rpp/strview.h#L352) | Parses this strview as an integer |
-| [`to_int_hex()`](src/rpp/strview.h#L354) | Parses this strview as a HEX integer (`0xff` or `0ff` or `ff`) |
-| [`to_long()`](src/rpp/strview.h#L358) | Parse as long |
-| [`to_float()`](src/rpp/strview.h#L360) | Parses as a float |
-| [`to_double()`](src/rpp/strview.h#L360) | Parses as a double |
-| [`to_bool()`](src/rpp/strview.h#L369) | Relaxed parsing as boolean: `"true"`, `"yes"`, `"on"`, `"1"` |
-| [`clear()`](src/rpp/strview.h#L319) | Clears the strview |
-| [`size()`](src/rpp/strview.h#L322) | Returns the length |
-| [`empty()`](src/rpp/strview.h#L324) | True if empty |
-| [`is_whitespace()`](src/rpp/strview.h#L372) | True if all whitespace |
-| [`is_nullterm()`](src/rpp/strview.h#L374) | True if the referenced string is null-terminated |
-| [`trim_start()`](src/rpp/strview.h#L380) | Trims whitespace (or given char/chars) from the start |
-| [`trim_end()`](src/rpp/strview.h#L396) | Trims whitespace (or given char/chars) from the end |
-| [`trim()`](src/rpp/strview.h#L412) | Trims both start and end |
-| [`chomp_first()`](src/rpp/strview.h#L423) | Consumes the first character if possible |
-| [`chomp_last()`](src/rpp/strview.h#L432) | Consumes the last character if possible |
-| [`pop_front()`](src/rpp/strview.h#L435) | Pops and returns the first character |
-| [`pop_back()`](src/rpp/strview.h#L437) | Pops and returns the last character |
-| [`contains(char c)`](src/rpp/strview.h#L464) | True if contains a char or substring |
-| [`contains_any(const char* chars, int nchars)`](src/rpp/strview.h#L474) | True if contains any of the given chars |
-| [`find(char c)`](src/rpp/strview.h#L482) | Pointer to start of substring if found, NULL otherwise |
-| [`rfind(char c)`](src/rpp/strview.h#L512) | Reverse search for a character |
-| [`findany(const char* chars, int n)`](src/rpp/strview.h#L518) | Forward search for any of the specified chars |
-| [`rfindany(const char* chars, int n)`](src/rpp/strview.h#L527) | Reverse search for any of the specified chars |
-| [`count(char ch)`](src/rpp/strview.h#L536) | Count occurrences of a character |
-| [`indexof(char ch)`](src/rpp/strview.h#L539) | Index of character, or -1 |
-| [`rindexof(char ch)`](src/rpp/strview.h#L544) | Reverse iterating index of character |
-| [`indexofany(const char* chars, int n)`](src/rpp/strview.h#L547) | First index of any matching char |
-| [`starts_with(const char* s, int len)`](src/rpp/strview.h#L553) | True if starts with the string |
-| [`starts_withi(const char* s, int len)`](src/rpp/strview.h#L564) | Case-insensitive starts_with |
-| [`ends_with(const char* s, int slen)`](src/rpp/strview.h#L575) | True if ends with the string |
-| [`ends_withi(const char* s, int slen)`](src/rpp/strview.h#L586) | Case-insensitive ends_with |
-| [`equals(const char* s, int len)`](src/rpp/strview.h#L597) | Exact equality |
-| [`equalsi(const char* s, int len)`](src/rpp/strview.h#L603) | Case-insensitive equality |
-| [`compare(const char* s, int n)`](src/rpp/strview.h#L624) | Compare to another string |
-| [`split_first(char delim)`](src/rpp/strview.h#L646) | Split into two, return the first part |
-| [`split_second(char delim)`](src/rpp/strview.h#L662) | Split into two, return the second part |
-| [`next(strview& out, char delim)`](src/rpp/strview.h#L670) | Gets the next token and moves the view past the delimiter |
-| [`next(char delim)`](src/rpp/strview.h#L693) | Returns next token directly |
-| [`next_notrim(strview& out, char delim)`](src/rpp/strview.h#L737) | Gets the next token without trimming, and stops on the delimiter |
-| [`substr(int index, int length)`](src/rpp/strview.h#L834) | Creates a substring from index with given length |
-| [`substr(int index)`](src/rpp/strview.h#L834) | Creates a substring from index to end |
-| [`next_double()`](src/rpp/strview.h#L847) | Parses next double from current position |
-| [`next_float()`](src/rpp/strview.h#L848) | Parses next float from current position |
-| [`next_int()`](src/rpp/strview.h#L854) | Parses next int from current position |
-| [`skip(int nchars)`](src/rpp/strview.h#L865) | Safely skips N characters |
-| [`skip_until(char ch)`](src/rpp/strview.h#L871) | Skips until the specified char is found |
-| [`skip_after(char ch)`](src/rpp/strview.h#L895) | Skips past the specified char |
-| [`to_lower()`](src/rpp/strview.h#L919) | Modifies the referenced string to lowercase |
-| [`as_lower()`](src/rpp/strview.h#L924) | Returns a lowercase copy as std::string |
-| [`to_upper()`](src/rpp/strview.h#L935) | Modifies the referenced string to uppercase |
-| [`as_upper()`](src/rpp/strview.h#L940) | Returns an uppercase copy as std::string |
-| [`replace(char chOld, char chNew)`](src/rpp/strview.h#L954) | Replaces all occurrences of chOld with chNew |
-| [`decompose(delim, T& outFirst, Rest&... rest)`](src/rpp/strview.h#L816) | Decomposes strview into multiple typed outputs |
+| [`to_int()`](src/rpp/strview.h#L355) | Parses this strview as an integer |
+| [`to_int_hex()`](src/rpp/strview.h#L357) | Parses this strview as a HEX integer (`0xff` or `0ff` or `ff`) |
+| [`to_long()`](src/rpp/strview.h#L361) | Parse as long |
+| [`to_float()`](src/rpp/strview.h#L363) | Parses as a float |
+| [`to_double()`](src/rpp/strview.h#L363) | Parses as a double |
+| [`to_bool()`](src/rpp/strview.h#L372) | Relaxed parsing as boolean: `"true"`, `"yes"`, `"on"`, `"1"` |
+| [`clear()`](src/rpp/strview.h#L322) | Clears the strview |
+| [`size()`](src/rpp/strview.h#L325) | Returns the length |
+| [`empty()`](src/rpp/strview.h#L327) | True if empty |
+| [`is_whitespace()`](src/rpp/strview.h#L375) | True if all whitespace |
+| [`is_nullterm()`](src/rpp/strview.h#L377) | True if the referenced string is null-terminated |
+| [`trim_start()`](src/rpp/strview.h#L383) | Trims whitespace (or given char/chars) from the start |
+| [`trim_end()`](src/rpp/strview.h#L399) | Trims whitespace (or given char/chars) from the end |
+| [`trim()`](src/rpp/strview.h#L415) | Trims both start and end |
+| [`chomp_first()`](src/rpp/strview.h#L426) | Consumes the first character if possible |
+| [`chomp_last()`](src/rpp/strview.h#L435) | Consumes the last character if possible |
+| [`pop_front()`](src/rpp/strview.h#L438) | Pops and returns the first character |
+| [`pop_back()`](src/rpp/strview.h#L440) | Pops and returns the last character |
+| [`contains(char c)`](src/rpp/strview.h#L467) | True if contains a char or substring |
+| [`contains_any(const char* chars, int nchars)`](src/rpp/strview.h#L477) | True if contains any of the given chars |
+| [`find(char c)`](src/rpp/strview.h#L485) | Pointer to start of substring if found, NULL otherwise |
+| [`rfind(char c)`](src/rpp/strview.h#L515) | Reverse search for a character |
+| [`findany(const char* chars, int n)`](src/rpp/strview.h#L521) | Forward search for any of the specified chars |
+| [`rfindany(const char* chars, int n)`](src/rpp/strview.h#L530) | Reverse search for any of the specified chars |
+| [`count(char ch)`](src/rpp/strview.h#L539) | Count occurrences of a character |
+| [`indexof(char ch)`](src/rpp/strview.h#L542) | Index of character, or -1 |
+| [`rindexof(char ch)`](src/rpp/strview.h#L547) | Reverse iterating index of character |
+| [`indexofany(const char* chars, int n)`](src/rpp/strview.h#L550) | First index of any matching char |
+| [`starts_with(const char* s, int len)`](src/rpp/strview.h#L556) | True if starts with the string |
+| [`starts_withi(const char* s, int len)`](src/rpp/strview.h#L567) | Case-insensitive starts_with |
+| [`ends_with(const char* s, int slen)`](src/rpp/strview.h#L578) | True if ends with the string |
+| [`ends_withi(const char* s, int slen)`](src/rpp/strview.h#L589) | Case-insensitive ends_with |
+| [`equals(const char* s, int len)`](src/rpp/strview.h#L600) | Exact equality |
+| [`equalsi(const char* s, int len)`](src/rpp/strview.h#L606) | Case-insensitive equality |
+| [`compare(const char* s, int n)`](src/rpp/strview.h#L627) | Compare to another string |
+| [`split_first(char delim)`](src/rpp/strview.h#L649) | Split into two, return the first part |
+| [`split_second(char delim)`](src/rpp/strview.h#L665) | Split into two, return the second part |
+| [`next(strview& out, char delim)`](src/rpp/strview.h#L673) | Gets the next token and moves the view past the delimiter |
+| [`next(char delim)`](src/rpp/strview.h#L696) | Returns next token directly |
+| [`next_notrim(strview& out, char delim)`](src/rpp/strview.h#L740) | Gets the next token without trimming, and stops on the delimiter |
+| [`substr(int index, int length)`](src/rpp/strview.h#L837) | Creates a substring from index with given length |
+| [`substr(int index)`](src/rpp/strview.h#L837) | Creates a substring from index to end |
+| [`next_double()`](src/rpp/strview.h#L850) | Parses next double from current position |
+| [`next_float()`](src/rpp/strview.h#L851) | Parses next float from current position |
+| [`next_int()`](src/rpp/strview.h#L857) | Parses next int from current position |
+| [`skip(int nchars)`](src/rpp/strview.h#L868) | Safely skips N characters |
+| [`skip_until(char ch)`](src/rpp/strview.h#L874) | Skips until the specified char is found |
+| [`skip_after(char ch)`](src/rpp/strview.h#L898) | Skips past the specified char |
+| [`to_lower()`](src/rpp/strview.h#L922) | Modifies the referenced string to lowercase |
+| [`as_lower()`](src/rpp/strview.h#L927) | Returns a lowercase copy as std::string |
+| [`to_upper()`](src/rpp/strview.h#L938) | Modifies the referenced string to uppercase |
+| [`as_upper()`](src/rpp/strview.h#L943) | Returns an uppercase copy as std::string |
+| [`replace(char chOld, char chNew)`](src/rpp/strview.h#L957) | Replaces all occurrences of chOld with chNew |
+| [`decompose(delim, T& outFirst, Rest&... rest)`](src/rpp/strview.h#L819) | Decomposes strview into multiple typed outputs |
 
 ### Example: Splitting Paths and URLs
 
@@ -767,37 +767,37 @@ if (a < b) // true — lexicographic ordering via compare()
 
 ### ustrview Class
 
-[`struct ustrview`](src/rpp/strview.h#L965) — UTF-16 (`char16_t`) counterpart of `strview`. Requires `RPP_ENABLE_UNICODE=1` to be defined before including the header. Provides the same non-owning, non-null-terminated string view semantics as `strview`, but operates on `char16_t` data. Implicitly converts from `std::u16string` and `std::u16string_view`. On MSVC, also accepts `const wchar_t*`.
+[`struct ustrview`](src/rpp/strview.h#L968) — UTF-16 (`char16_t`) counterpart of `strview`. Requires `RPP_ENABLE_UNICODE=1` to be defined before including the header. Provides the same non-owning, non-null-terminated string view semantics as `strview`, but operates on `char16_t` data. Implicitly converts from `std::u16string` and `std::u16string_view`. On MSVC, also accepts `const wchar_t*`.
 
 | Method | Description |
 |--------|-------------|
-| [`size()`](src/rpp/strview.h#L998) | Returns the length |
-| [`empty()`](src/rpp/strview.h#L1000) | True if empty |
-| [`clear()`](src/rpp/strview.h#L995) | Clears the ustrview |
-| [`is_nullterm()`](src/rpp/strview.h#L1018) | True if the referenced string is null-terminated |
-| [`trim_start()`](src/rpp/strview.h#L1036) | Trims whitespace (or given char/chars) from the start |
-| [`trim_end()`](src/rpp/strview.h#L1029) | Trims whitespace (or given char/chars) from the end |
-| [`trim()`](src/rpp/strview.h#L1036) | Trims both start and end |
-| [`chomp_first()`](src/rpp/strview.h#L1043) | Consumes the first character |
-| [`chomp_last()`](src/rpp/strview.h#L1052) | Consumes the last character |
-| [`pop_front()`](src/rpp/strview.h#L1055) | Pops and returns the first character |
-| [`pop_back()`](src/rpp/strview.h#L1057) | Pops and returns the last character |
-| [`starts_with(const char16_t* s, int length)`](src/rpp/strview.h#L1082) | True if starts with the string |
-| [`starts_withi(const char16_t* s, int length)`](src/rpp/strview.h#L1093) | Case-insensitive starts_with |
-| [`ends_with(const char16_t* s, int slen)`](src/rpp/strview.h#L1104) | True if ends with the string |
-| [`ends_withi(const char16_t* s, int slen)`](src/rpp/strview.h#L1115) | Case-insensitive ends_with |
-| [`equals(const char16_t* s, int length)`](src/rpp/strview.h#L1125) | Exact equality |
-| [`compare(const char16_t* s, int n)`](src/rpp/strview.h#L1142) | Compare to another string |
-| [`rfind(char16_t c)`](src/rpp/strview.h#L1161) | Reverse search for a character |
-| [`findany(const char16_t* chars, int n)`](src/rpp/strview.h#L1167) | Forward search for any of the specified chars |
-| [`rfindany(const char16_t* chars, int n)`](src/rpp/strview.h#L1176) | Reverse search for any of the specified chars |
-| [`substr(int index, int length)`](src/rpp/strview.h#L1185) | Creates a substring from index with given length |
-| [`substr(int index)`](src/rpp/strview.h#L1185) | Creates a substring from index to end |
-| [`next(ustrview& out, char16_t delim)`](src/rpp/strview.h#L1199) | Gets the next token and moves the view past the delimiter |
-| [`next(char16_t delim)`](src/rpp/strview.h#L1222) | Returns next token directly |
-| [`to_string()`](src/rpp/strview.h#L988) | Convert to `std::u16string` |
-| [`to_cstr(char16_t* buf, int max)`](src/rpp/strview.h#L1076) | Copy to null-terminated C-string buffer |
-| [`to_string(const wchar_t* wstr, int wstrlen)`](src/rpp/strview.h#L1460) | Converts a UTF-16 wide string to UTF-8, Windows only |
+| [`size()`](src/rpp/strview.h#L1001) | Returns the length |
+| [`empty()`](src/rpp/strview.h#L1003) | True if empty |
+| [`clear()`](src/rpp/strview.h#L998) | Clears the ustrview |
+| [`is_nullterm()`](src/rpp/strview.h#L1021) | True if the referenced string is null-terminated |
+| [`trim_start()`](src/rpp/strview.h#L1039) | Trims whitespace (or given char/chars) from the start |
+| [`trim_end()`](src/rpp/strview.h#L1032) | Trims whitespace (or given char/chars) from the end |
+| [`trim()`](src/rpp/strview.h#L1039) | Trims both start and end |
+| [`chomp_first()`](src/rpp/strview.h#L1046) | Consumes the first character |
+| [`chomp_last()`](src/rpp/strview.h#L1055) | Consumes the last character |
+| [`pop_front()`](src/rpp/strview.h#L1058) | Pops and returns the first character |
+| [`pop_back()`](src/rpp/strview.h#L1060) | Pops and returns the last character |
+| [`starts_with(const char16_t* s, int length)`](src/rpp/strview.h#L1085) | True if starts with the string |
+| [`starts_withi(const char16_t* s, int length)`](src/rpp/strview.h#L1096) | Case-insensitive starts_with |
+| [`ends_with(const char16_t* s, int slen)`](src/rpp/strview.h#L1107) | True if ends with the string |
+| [`ends_withi(const char16_t* s, int slen)`](src/rpp/strview.h#L1118) | Case-insensitive ends_with |
+| [`equals(const char16_t* s, int length)`](src/rpp/strview.h#L1128) | Exact equality |
+| [`compare(const char16_t* s, int n)`](src/rpp/strview.h#L1145) | Compare to another string |
+| [`rfind(char16_t c)`](src/rpp/strview.h#L1164) | Reverse search for a character |
+| [`findany(const char16_t* chars, int n)`](src/rpp/strview.h#L1170) | Forward search for any of the specified chars |
+| [`rfindany(const char16_t* chars, int n)`](src/rpp/strview.h#L1179) | Reverse search for any of the specified chars |
+| [`substr(int index, int length)`](src/rpp/strview.h#L1188) | Creates a substring from index with given length |
+| [`substr(int index)`](src/rpp/strview.h#L1188) | Creates a substring from index to end |
+| [`next(ustrview& out, char16_t delim)`](src/rpp/strview.h#L1202) | Gets the next token and moves the view past the delimiter |
+| [`next(char16_t delim)`](src/rpp/strview.h#L1225) | Returns next token directly |
+| [`to_string()`](src/rpp/strview.h#L991) | Convert to `std::u16string` |
+| [`to_cstr(char16_t* buf, int max)`](src/rpp/strview.h#L1079) | Copy to null-terminated C-string buffer |
+| [`to_string(const wchar_t* wstr, int wstrlen)`](src/rpp/strview.h#L1463) | Converts a UTF-16 wide string to UTF-8, Windows only |
 
 ```cpp
 #define RPP_ENABLE_UNICODE 1
@@ -871,14 +871,14 @@ Fast string building and type-safe formatting. `string_buffer` is an always-null
 | Method | Description |
 |--------|-------------|
 | [`write(const T& v)`](src/rpp/sprint.h#L133) | Write a value (auto-converts most types) |
-| [`write_real(double value, int maxDecimals)`](src/rpp/sprint.h#L156) | Write a float or double with a chosen number of decimals, instead of the default 6 |
-| [`writeln(const Args&... args)`](src/rpp/sprint.h#L353) | Write values followed by newline |
-| [`join(const C& container, const S& sep)`](src/rpp/sprint.h#L361) | Write every item of a container, with `sep` between the items, and return the buffer for chaining |
-| [`join(const C& container)`](src/rpp/sprint.h#L374) | Write every item of a container, with `string_buffer::separator` between the items, and return the buffer for chaining |
+| [`write_real(double value, int maxDecimals)`](src/rpp/sprint.h#L159) | Write a float or double with a chosen number of decimals, instead of the default 6 |
+| [`writeln(const Args&... args)`](src/rpp/sprint.h#L356) | Write values followed by newline |
+| [`join(const C& container, const S& sep)`](src/rpp/sprint.h#L364) | Write every item of a container, with `sep` between the items, and return the buffer for chaining |
+| [`join(const C& container)`](src/rpp/sprint.h#L377) | Write every item of a container, with `string_buffer::separator` between the items, and return the buffer for chaining |
 | [`writef(const char* format, ...)`](src/rpp/sprint.h#L129) | Printf-style formatted write |
-| [`write_hex(const void* data, int numBytes)`](src/rpp/sprint.h#L303) | Write data as hex string |
-| [`write_cont(const Container& c)`](src/rpp/sprint.h#L260) | Write container contents |
-| [`prettyprint(const T& value)`](src/rpp/sprint.h#L391) | Pretty-print a value |
+| [`write_hex(const void* data, int numBytes)`](src/rpp/sprint.h#L306) | Write data as hex string |
+| [`write_cont(const Container& c)`](src/rpp/sprint.h#L263) | Write container contents |
+| [`prettyprint(const T& value)`](src/rpp/sprint.h#L394) | Pretty-print a value |
 | [`clear()`](src/rpp/sprint.h#L119) | Clear the buffer |
 | [`reserve(int capacity)`](src/rpp/sprint.h#L120) | Reserve capacity |
 | [`resize(int size)`](src/rpp/sprint.h#L122) | Resize buffer |
@@ -894,9 +894,9 @@ Fast string building and type-safe formatting. `string_buffer` is an always-null
 | [`to_string(float)`](src/rpp/sprint.h#L50) | Locale-agnostic float to string |
 | [`to_string(double)`](src/rpp/sprint.h#L51) | Locale-agnostic double to string |
 | [`to_string(bool)`](src/rpp/sprint.h#L54) | Bool to `"true"` or `"false"` |
-| [`print(args...)`](src/rpp/sprint.h#L500) | Print to stdout |
-| [`println(args...)`](src/rpp/sprint.h#L521) | Print to stdout with newline |
-| [`to_hex_string(s, opt)`](src/rpp/sprint.h#L438) | Converts string bytes to hexadecimal representation |
+| [`print(args...)`](src/rpp/sprint.h#L503) | Print to stdout |
+| [`println(args...)`](src/rpp/sprint.h#L524) | Print to stdout with newline |
+| [`to_hex_string(s, opt)`](src/rpp/sprint.h#L441) | Converts string bytes to hexadecimal representation |
 
 ### Example: Basic String Building
 
@@ -1264,74 +1264,75 @@ Cross-platform path manipulation, directory listing, and filesystem utilities.
 | [`file_or_folder_exists(fileOrFolder)`](src/rpp/paths.h#L62) | True if a file or folder exists at the given path |
 | [`file_info(filename, filesize, created, accessed, modified)`](src/rpp/paths.h#L86) | Gets file info: size, creation, access and modification dates |
 | [`is_device(path)`](src/rpp/paths.h#L46) | True if the path is a block device, character device, named pipe or socket |
-| [`file_mode(path)`](src/rpp/paths.h#L150) | Permission bits of a file or folder, or -1 if it does not exist |
-| [`set_file_mode(path, mode)`](src/rpp/paths.h#L159) | Set the permission bits of a file or folder, like chmod(2) |
-| [`free_disk_space(path)`](src/rpp/paths.h#L168) | Bytes free for a user on the file system of the path, or -1 on failure |
+| [`file_mode_flags`](src/rpp/paths.h#L150) | Names the POSIX permission bits, such as `mode_owner_write`, for `file_mode()` and `set_file_mode()` |
+| [`file_mode(path)`](src/rpp/paths.h#L167) | Permission bits of a file or folder, or -1 if it does not exist |
+| [`set_file_mode(path, mode)`](src/rpp/paths.h#L176) | Set the permission bits of a file or folder, like chmod(2) |
+| [`free_disk_space(path)`](src/rpp/paths.h#L185) | Bytes free for a user on the file system of the path, or -1 on failure |
 
 ### File Operations
 
 | Function | Description |
 |----------|-------------|
-| [`delete_file(path)`](src/rpp/paths.h#L177) | Delete a single file |
-| [`rename_file(oldPath, newPath)`](src/rpp/paths.h#L187) | Rename a file, overwriting the destination, and fall back to copy and delete across filesystems |
-| [`copy_file(sourceFile, destinationFile)`](src/rpp/paths.h#L202) | Copy file, overwriting destination |
-| [`copy_file_if_needed(sourceFile, destinationFile)`](src/rpp/paths.h#L220) | Copy only if destination doesn't exist |
-| [`copy_file_into_folder(sourceFile, destinationFolder)`](src/rpp/paths.h#L229) | Copy file into a folder |
+| [`delete_file(path)`](src/rpp/paths.h#L194) | Delete a single file |
+| [`rename_file(oldPath, newPath)`](src/rpp/paths.h#L204) | Rename a file, overwriting the destination, and fall back to copy and delete across filesystems |
+| [`copy_file(sourceFile, destinationFile)`](src/rpp/paths.h#L219) | Copy file, overwriting destination |
+| [`copy_file_if_needed(sourceFile, destinationFile)`](src/rpp/paths.h#L237) | Copy only if destination does not exist |
+| [`copy_file_into_folder(sourceFile, destinationFolder)`](src/rpp/paths.h#L246) | Copy file into a folder |
 | [`create_symlink(target, link)`](src/rpp/paths.h#L72) | Create a symbolic link |
-| [`copy_file_mode(sourceFile, destinationFile)`](src/rpp/paths.h#L211) | Copies file access permissions from source to destination |
+| [`copy_file_mode(sourceFile, destinationFile)`](src/rpp/paths.h#L228) | Copies file access permissions from source to destination |
 
 ### Folder Operations
 
 | Function | Description |
 |----------|-------------|
-| [`create_folder(foldername)`](src/rpp/paths.h#L239) | Create folder recursively |
-| [`delete_folder(foldername, mode)`](src/rpp/paths.h#L257) | Delete folder (recursive or non-recursive) |
+| [`create_folder(foldername)`](src/rpp/paths.h#L256) | Create folder recursively |
+| [`delete_folder(foldername, mode)`](src/rpp/paths.h#L274) | Delete folder (recursive or non-recursive) |
 
 ### Path Manipulation
 
 | Function | Description |
 |----------|-------------|
-| [`is_absolute(path)`](src/rpp/paths.h#L266) | True if the path is absolute by the rules of the platform, with no system call |
-| [`full_path(path)`](src/rpp/paths.h#L275) | Resolve relative path to absolute |
-| [`weakly_canonical(path)`](src/rpp/paths.h#L284) | Real path, or the real path of the longest existing folder plus the rest with `.` and `..` folded |
-| [`create_temp_folder(prefix)`](src/rpp/paths.h#L290) | Create a new unique folder in the temp folder, or return "" |
-| [`merge_dirups(path)`](src/rpp/paths.h#L298) | Merge all `../` inside a path |
-| [`file_name(path)`](src/rpp/paths.h#L313) | Extract filename without extension |
-| [`file_nameext(path)`](src/rpp/paths.h#L325) | Extract filename with extension |
-| [`file_ext(path)`](src/rpp/paths.h#L339) | Extract file extension |
-| [`file_replace_ext(path, ext)`](src/rpp/paths.h#L352) | Replace file extension |
-| [`file_name_append(path, add)`](src/rpp/paths.h#L364) | Append to filename (before extension) |
-| [`file_name_replace(path, newFileName)`](src/rpp/paths.h#L376) | Replace only the filename |
-| [`file_nameext_replace(path, newFileNameAndExt)`](src/rpp/paths.h#L388) | Replace filename and extension |
-| [`folder_name(path)`](src/rpp/paths.h#L401) | Extract folder name from path |
-| [`folder_path(path)`](src/rpp/paths.h#L415) | Extract full folder path from file path |
-| [`normalize(path, sep)`](src/rpp/paths.h#L429) | Normalize slashes in-place |
-| [`normalized(path, sep)`](src/rpp/paths.h#L438) | Return normalized copy |
-| [`path_combine(path1, path2, ...)`](src/rpp/paths.h#L456) | Safely combine path segments (up to 4) |
+| [`is_absolute(path)`](src/rpp/paths.h#L283) | True if the path is absolute by the rules of the platform, with no system call |
+| [`full_path(path)`](src/rpp/paths.h#L292) | Resolve relative path to absolute |
+| [`weakly_canonical(path)`](src/rpp/paths.h#L301) | Real path, or the real path of the longest existing folder plus the rest with `.` and `..` folded |
+| [`create_temp_folder(prefix)`](src/rpp/paths.h#L307) | Create a new unique folder in the temp folder, or return "" |
+| [`merge_dirups(path)`](src/rpp/paths.h#L313) | Merge all `../` inside a path |
+| [`file_name(path)`](src/rpp/paths.h#L328) | Extract filename without extension |
+| [`file_nameext(path)`](src/rpp/paths.h#L340) | Extract filename with extension |
+| [`file_ext(path)`](src/rpp/paths.h#L354) | Extract file extension |
+| [`file_replace_ext(path, ext)`](src/rpp/paths.h#L367) | Replace file extension |
+| [`file_name_append(path, add)`](src/rpp/paths.h#L379) | Append to filename (before extension) |
+| [`file_name_replace(path, newFileName)`](src/rpp/paths.h#L391) | Replace only the filename |
+| [`file_nameext_replace(path, newFileNameAndExt)`](src/rpp/paths.h#L403) | Replace filename and extension |
+| [`folder_name(path)`](src/rpp/paths.h#L416) | Extract folder name from path |
+| [`folder_path(path)`](src/rpp/paths.h#L430) | Extract full folder path from file path |
+| [`normalize(path, sep)`](src/rpp/paths.h#L442) | Normalize slashes in-place |
+| [`normalized(path, sep)`](src/rpp/paths.h#L453) | Return normalized copy |
+| [`path_combine(path1, path2, ...)`](src/rpp/paths.h#L465) | Safely combine path segments (up to 4) |
 
 ### Directory Listing
 
 | Function | Description |
 |----------|-------------|
-| [`list_dirs(out, dir, flags)`](src/rpp/paths.h#L701) | List all folders inside a directory |
-| [`list_files(out,dir, suffix, flags)`](src/rpp/paths.h#L755) | List files with optional extension filter |
-| [`dir_iterator`](src/rpp/paths.h#L629) | Range-based UTF-8 directory iterator |
-| [`udir_iterator`](src/rpp/paths.h#L634) | Range-based UTF-16 directory iterator |
-| [`dir_iter_base`](src/rpp/paths.h#L468) | Common base class for directory iteration |
-| [`directory_iter`](src/rpp/paths.h#L517) | Basic non-recursive directory iterator |
-| [`list_alldir(outDirs, outFiles, dir, flags)`](src/rpp/paths.h#L797) | Lists all directories and files in a directory |
+| [`list_dirs(out, dir, flags)`](src/rpp/paths.h#L714) | List all folders inside a directory |
+| [`list_files(out,dir, suffix, flags)`](src/rpp/paths.h#L768) | List files with optional extension filter |
+| [`dir_iterator`](src/rpp/paths.h#L646) | Range-based UTF-8 directory iterator |
+| [`udir_iterator`](src/rpp/paths.h#L651) | Range-based UTF-16 directory iterator |
+| [`dir_iter_base`](src/rpp/paths.h#L485) | Common base class for directory iteration |
+| [`directory_iter`](src/rpp/paths.h#L534) | Basic non-recursive directory iterator |
+| [`list_alldir(outDirs, outFiles, dir, flags)`](src/rpp/paths.h#L812) | Lists all directories and files in a directory |
 
 ### System Directories
 
 | Function | Description |
 |----------|-------------|
-| [`working_dir()`](src/rpp/paths.h#L810) | Current working directory (with trailing slash) |
-| [`module_dir(moduleObject)`](src/rpp/paths.h#L838) | Directory of the current linked module |
-| [`temp_dir()`](src/rpp/paths.h#L867) | System temporary directory |
-| [`home_dir()`](src/rpp/paths.h#L876) | User home directory |
-| [`module_path(moduleObject)`](src/rpp/paths.h#L846) | Full path to enclosing binary including filename |
-| [`change_dir(new_wd)`](src/rpp/paths.h#L855) | Changes the application working directory |
-| [`home_diru()`](src/rpp/paths.h#L878) | User home directory as Unicode ustring |
+| [`working_dir()`](src/rpp/paths.h#L825) | Current working directory (with trailing slash) |
+| [`module_dir(moduleObject)`](src/rpp/paths.h#L855) | Directory of the current linked module |
+| [`temp_dir()`](src/rpp/paths.h#L882) | System temporary directory |
+| [`home_dir()`](src/rpp/paths.h#L893) | User home directory |
+| [`module_path(moduleObject)`](src/rpp/paths.h#L863) | Full path to enclosing binary including filename |
+| [`change_dir(new_wd)`](src/rpp/paths.h#L870) | Changes the application working directory |
+| [`home_diru()`](src/rpp/paths.h#L895) | User home directory as Unicode ustring |
 
 ### Example using paths.h for path manipulation and directory listing:
 

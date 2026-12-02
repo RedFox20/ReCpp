@@ -15,6 +15,7 @@
 #include <fcntl.h> // fcntl, FD_CLOEXEC, _O_TEXT
 #if _MSC_VER
     #include <io.h> // _pipe, dup2
+    #include <sys/stat.h> // _S_IREAD
     #ifndef WIN32_LEAN_AND_MEAN
         #define WIN32_LEAN_AND_MEAN 1
     #endif
@@ -27,7 +28,7 @@
     #include <unistd.h> // pipe, dup2
     #include <csignal> // sigaction
     #include <pthread.h> // pthread_kill
-    #include <sys/stat.h> // mkfifo
+    #include <sys/stat.h> // mkfifo, S_IRUSR
     #include <utime.h> // utime
 #endif
 #if __APPLE__
@@ -327,6 +328,27 @@ TestImpl(test_file_io)
         AssertTrue(set_file_mode(TestDir, 0700));
         AssertThat(file_mode(TestDir), 0700);
     #endif
+    }
+
+    TestCase(file_mode_flags_make_a_file_and_a_folder_read_only_and_writable)
+    {
+    #if _MSC_VER // the UCRT defines only the owner bits
+        static_assert(mode_owner_read == _S_IREAD && mode_owner_write == _S_IWRITE && mode_owner_exec == _S_IEXEC);
+    #else
+        static_assert(mode_owner_read == S_IRUSR && mode_owner_write == S_IWUSR && mode_owner_exec == S_IXUSR);
+        static_assert(mode_group_read == S_IRGRP && mode_group_write == S_IWGRP && mode_group_exec == S_IXGRP);
+        static_assert(mode_others_read == S_IROTH && mode_others_write == S_IWOTH && mode_others_exec == S_IXOTH);
+    #endif
+        create_test_file(TestFile);
+        Assert(create_folder(TestDir));
+        for (const std::string& path : { TestFile, TestDir })
+        {
+            const int writable = file_mode(path);
+            AssertTrue(set_file_mode(path, writable & ~mode_owner_write));
+            AssertThat(file_mode(path) & mode_owner_write, 0);
+            AssertTrue(set_file_mode(path, writable | mode_owner_write));
+            AssertThat(file_mode(path), writable);
+        }
     }
 
     TestCase(free_disk_space_counts_the_temp_dir_and_fails_for_a_missing_path)
