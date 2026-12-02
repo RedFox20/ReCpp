@@ -1,4 +1,4 @@
-# TEMPORARY: a proxy job which runs only the arm64 A/B of rpp::sort for std::string and std::vector. The next commit restores the matrix.
+# TEMPORARY: a proxy job which runs only the A/B of the final rpp::sort. The next commit restores the matrix.
 name: CI
 
 on:
@@ -18,7 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { name: x64-gcc13,    os: ubuntu-24.04,     cxx: g++ }
+          - { name: x64-clang18,  os: ubuntu-24.04,     cxx: clang++-18 }
           - { name: arm64-gcc13,  os: ubuntu-24.04-arm, cxx: g++ }
+          - { name: arm64-macos,  os: macos-15,         cxx: clang++ }
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,4 +39,33 @@ jobs:
         run: |
           uname -m
           (lscpu 2>/dev/null || sysctl -n machdep.cpu.brand_string) | head -20
-          for i in 1 2 3 4 5; do for t in string "vector<int>"; do build-A/bench_sort "$t"; build-B/bench_sort "$t"; done; done
+          for i in 1 2; do build-A/bench_sort; build-B/bench_sort; done
+
+  ab-sort-windows:
+    name: ab-sort-msvc-${{ matrix.config }}
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [Release, Debug]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Build A = master and B = this branch
+        shell: pwsh
+        run: |
+          git worktree add A origin/master
+          cmake -S ab -B build-A -DRECPP_DIR="$PWD/A"
+          cmake --build build-A --config ${{ matrix.config }} -j 4
+          cmake -S ab -B build-B -DRECPP_DIR="$PWD"
+          cmake --build build-B --config ${{ matrix.config }} -j 4
+      - name: A/B of rpp::sort
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_Processor | Select-Object -ExpandProperty Name
+          foreach ($i in 1..2) {
+            & "build-A\${{ matrix.config }}\bench_sort.exe"
+            & "build-B\${{ matrix.config }}\bench_sort.exe"
+          }
