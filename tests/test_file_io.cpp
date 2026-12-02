@@ -260,6 +260,26 @@ TestImpl(test_file_io)
     #endif
     }
 
+#if _WIN32 // the NT name of a subst drive is on the device of its folder, so real_path() scans the drives
+    TestCase(weakly_canonical_of_a_subst_drive_gives_the_drive_of_its_folder)
+    {
+        Assert(create_folder(TestDir + "/sub"));
+        const std::string canonical = weakly_canonical(TestDir);
+        const DWORD drives = GetLogicalDrives();
+        char letter = 'Z';
+        while (letter > 'A' && (drives & (1u << (letter - 'A'))) != 0)
+            --letter;
+        AssertTrue((drives & (1u << (letter - 'A'))) == 0);
+        const char drive[3] = { letter, ':', '\0' };
+        Assert(DefineDosDeviceA(DDD_NO_BROADCAST_SYSTEM, drive, normalized(TestDir, '\\').c_str()));
+        const std::string existing = weakly_canonical(std::string{drive} + "/sub");
+        const std::string missing = weakly_canonical(std::string{drive} + "/missing");
+        DefineDosDeviceA(DDD_REMOVE_DEFINITION | DDD_NO_BROADCAST_SYSTEM, drive, nullptr);
+        AssertThat(existing, canonical + "/sub");
+        AssertThat(missing, canonical + "/missing");
+    }
+#endif
+
     TestCase(full_path_of_a_missing_path_is_absolute)
     {
         Assert(create_folder(TestDir));

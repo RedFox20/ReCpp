@@ -818,7 +818,7 @@ namespace rpp /* ReCpp */
         int device_len = drive ? drive_device(drive, device) : 0;
         DWORD len = 0;
         // VOLUME_NAME_DOS asks the mount manager, but the NT name of a network drive costs a network trip.
-        // The device of a network drive is a redirector, and only its name holds a semicolon
+        // The device of a network drive is a redirector whose name holds a semicolon, so such a device takes the DOS name
         if (device_len && !wcschr(device, L';'))
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
         int start = -1;
