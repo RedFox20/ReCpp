@@ -4763,6 +4763,7 @@ Insertion sort and heap sort, with a smaller binary than `std::sort`. `rpp::sort
 `insertion_sort()` and a longer list to `heap_sort()`. `RPP_SORT_INSERTION_MAX` sets the longest list for
 `insertion_sort()`. Set it to 0 to compile only `heap_sort()`, or to `SIZE_MAX` to compile only `insertion_sort()`.
 The size of a `std::array` picks the sort at compile time, so the binary holds only one sort.
+
 `rpp::sort()` keeps the order of equal items only up to `RPP_SORT_INSERTION_MAX` items.
 Define the macro for the whole build, never per file. A module consumer gets the value which built the module.
 

@@ -414,7 +414,7 @@ TestImpl(test_sort)
         check_sort_by_size<std::vector<int>>([](uint32_t r) { return std::vector<int>(1 + r % 4, int(r % 3)); });
     }
 
-    // a reversed list costs insertion_sort() n * (n - 1) / 2 compares, and heap_sort() less than n * n / 4
+    // a reversed list costs insertion_sort() quadratic compares, and heap_sort() far fewer
     TestCase(sort_gives_a_list_above_the_cutoff_to_heap_sort)
     {
         size_t compares = 0;
