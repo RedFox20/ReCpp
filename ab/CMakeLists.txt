@@ -10,3 +10,7 @@ endif()
 add_subdirectory(${RECPP_DIR} recpp)
 add_executable(bench_paths bench_paths.cpp)
 target_link_libraries(bench_paths ReCpp)
+if(MSVC) # ReCpp builds Debug with the release CRT, so the driver must match
+    set_target_properties(bench_paths PROPERTIES MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+    target_compile_definitions(bench_paths PRIVATE _ITERATOR_DEBUG_LEVEL=0)
+endif()
