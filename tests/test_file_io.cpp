@@ -253,7 +253,7 @@ TestImpl(test_file_io)
     #if _WIN32 // only a Windows path carries a drive letter
         const std::string canonical = weakly_canonical(TestDir);
         std::string lower = TestDir;
-        lower[0] = char(tolower(lower[0]));
+        lower[0] = char(lower[0] | 0x20);
         AssertThat(weakly_canonical(lower), canonical);
         AssertThat(weakly_canonical(lower + "/missing"), canonical + "/missing");
         AssertThat(weakly_canonical("\\\\?\\" + normalized(TestDir, '\\')), canonical); // no drive letter, so the DOS name

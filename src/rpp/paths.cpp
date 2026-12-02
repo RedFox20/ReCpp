@@ -752,7 +752,7 @@ namespace rpp /* ReCpp */
 #endif
 
 #if _WIN32
-    // the upper case drive letter of path, also of a relative one, or 0 for a UNC path
+    // the upper case drive letter of path, also of a relative one, or 0 for a UNC or "\\?\" path
     static wchar_t drive_letter(const wchar_t* path) noexcept
     {
         if (path[0] && path[1] == L':')
@@ -772,7 +772,7 @@ namespace rpp /* ReCpp */
         if (!QueryDosDeviceW(drive_name, device, MAX_PATH))
             return -1;
         const int device_len = utf16len(device);
-        if (int(len) <= device_len || nt_name[device_len] != L'\\')
+        if (device_len < 2 || int(len) <= device_len || nt_name[device_len] != L'\\')
             return -1;
         if (RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) != 0)
             return -1;
@@ -801,7 +801,7 @@ namespace rpp /* ReCpp */
         int start = -1;
         if (len && len < DWORD(out.MAX_U))
             start = nt_name_to_drive(drive, out.path_w, len);
-        if (start < 0) // a UNC path, or a link to another volume
+        if (start < 0) // a path with no drive letter, or an NT name of another device
         {
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             start = 4; // drops the "\\?\" prefix
