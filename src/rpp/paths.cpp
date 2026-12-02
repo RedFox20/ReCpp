@@ -833,6 +833,11 @@ namespace rpp /* ReCpp */
         {
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             start = 4; // drops the "\\?\" prefix
+            if (len > 8 && RPP_BUILTIN_MEMCMP(out.path_w + 4, L"UNC\\", sizeof(wchar_t) * 4) == 0)
+            {
+                start = 6; // "\\?\UNC\host" becomes "\\host"
+                out.path_w[start] = L'\\';
+            }
         }
         else // "\Device\HarddiskVolume3\x" becomes "C:\x"
         {
