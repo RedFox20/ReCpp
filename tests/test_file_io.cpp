@@ -257,26 +257,61 @@ TestImpl(test_file_io)
         AssertThat(weakly_canonical(lower), canonical);
         AssertThat(weakly_canonical(lower + "/missing"), canonical + "/missing");
         AssertThat(weakly_canonical("\\\\?\\" + normalized(TestDir, '\\')), canonical); // no drive letter, so the DOS name
+        AssertThat(weakly_canonical(TestDir.substr(0, 3)), canonical.substr(0, 3));
     #endif
     }
 
-#if _WIN32 // the NT name of a subst drive is on the device of its folder, so real_path() scans the drives
-    TestCase(weakly_canonical_of_a_subst_drive_gives_the_drive_of_its_folder)
+#if _WIN32 // only Windows has drive letters
+    // weakly_canonical() of drive + tail, where a free drive letter names folder as subst does
+    std::string weakly_canonical_on_new_drive(const std::string& folder, const char* tail)
     {
-        Assert(create_folder(TestDir + "/sub"));
-        const std::string canonical = weakly_canonical(TestDir);
         const DWORD drives = GetLogicalDrives();
         char letter = 'Z';
         while (letter > 'A' && (drives & (1u << (letter - 'A'))) != 0)
             --letter;
         AssertTrue((drives & (1u << (letter - 'A'))) == 0);
         const char drive[3] = { letter, ':', '\0' };
-        Assert(DefineDosDeviceA(DDD_NO_BROADCAST_SYSTEM, drive, normalized(TestDir, '\\').c_str()));
-        const std::string existing = weakly_canonical(std::string{drive} + "/sub");
-        const std::string missing = weakly_canonical(std::string{drive} + "/missing");
+        AssertTrue(DefineDosDeviceA(DDD_NO_BROADCAST_SYSTEM, drive, normalized(folder, '\\').c_str()));
+        const std::string result = weakly_canonical(std::string{drive} + tail);
         DefineDosDeviceA(DDD_REMOVE_DEFINITION | DDD_NO_BROADCAST_SYSTEM, drive, nullptr);
-        AssertThat(existing, canonical + "/sub");
-        AssertThat(missing, canonical + "/missing");
+        return result;
+    }
+
+    // the NT name of a subst drive is on the device of its folder, so real_path() scans the drives
+    TestCase(weakly_canonical_of_a_subst_drive_gives_the_drive_of_its_folder)
+    {
+        Assert(create_folder(TestDir + "/sub"));
+        const std::string canonical = weakly_canonical(TestDir);
+        AssertThat(weakly_canonical_on_new_drive(TestDir, "/sub"), canonical + "/sub");
+        AssertThat(weakly_canonical_on_new_drive(TestDir, "/missing"), canonical + "/missing");
+    }
+
+    // the device of a network drive holds a semicolon, so real_path() asks for the DOS name of each such device
+    TestCase(weakly_canonical_of_a_drive_whose_device_holds_a_semicolon_gives_the_drive_of_its_folder)
+    {
+        const std::string folder = TestDir + "/semi;colon";
+        Assert(create_folder(folder + "/sub"));
+        const std::string canonical = weakly_canonical(folder);
+        AssertThat(weakly_canonical_on_new_drive(folder, "/sub"), canonical + "/sub");
+        AssertThat(weakly_canonical_on_new_drive(folder, "/missing"), canonical + "/missing");
+    }
+
+    // the DOS name of a UNC path is "\\?\UNC\host\share\x", so the result must keep "//host"
+    TestCase(weakly_canonical_of_a_unc_path_keeps_its_host)
+    {
+        Assert(create_folder(TestDir + "/sub"));
+        const std::string unc = "//localhost/" + TestDir.substr(0, 1) + "$" + TestDir.substr(2);
+        if (!folder_exists(unc)) // the admin share "C$" needs an admin user
+        {
+            print_info("%s is not shared, so the case checks nothing\n", unc.c_str());
+            return;
+        }
+        const std::string canonical = weakly_canonical(TestDir);
+        const std::string expected = "//localhost/" + canonical.substr(0, 1) + "$" + canonical.substr(2);
+        AssertThat(weakly_canonical(unc + "/sub"), expected + "/sub");
+        AssertThat(weakly_canonical(unc + "/missing"), expected + "/missing");
+        AssertThat(weakly_canonical_on_new_drive(unc, "/sub"), expected + "/sub");
+        AssertThat(weakly_canonical_on_new_drive(unc, "/missing"), expected + "/missing");
     }
 #endif
 
