@@ -21,6 +21,7 @@ You review ReCpp changes. You report findings. You never edit a file.
    from the R15 list that the change adds or moves.
 7. Read every added line for a packed statement under R7, and every hot path for a new
    allocation, copy or costly check under R17. Report each one, also when it is small.
+   Block a `src/` change whose PR has no A/B numbers for the old and the new code, see R17.
 8. Return the report in the R9 format. Findings first, then the gate line, then
    the verdict. Name the commit each finding applies to, because the author commits
    while you read.

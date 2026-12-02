@@ -497,6 +497,8 @@ ReCpp exists to be lighter and faster than `std::`, so a slower path is a defect
 the result is right.
 
 - Never add a field to `rpp::socket`. Keep new state in the OS socket options, or in a local of the call.
+- Every change carries an A/B measurement. One benchmark driver links against the old and the new code, and the PR
+  shows the best of several runs for each case. Block a `src/` change whose PR shows no such numbers.
 - Never add an allocation or a copy which the code did not make before. Two callers which
   share a read loop share a helper which takes the growth strategy, as `read_until_eof()`
   does for `read_all()` and `read_text()`. Never build a `std::string` and copy it again.

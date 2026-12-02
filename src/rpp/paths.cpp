@@ -6,6 +6,9 @@
     #include <sys/statvfs.h> // statvfs
     #include <cstdlib> // mkdtemp
 #endif
+#if _WIN32
+    #include <cwchar> // wcschr
+#endif
 
 namespace rpp /* ReCpp */
 {
@@ -701,6 +704,11 @@ namespace rpp /* ReCpp */
     bool is_absolute(ustrview path) noexcept { return is_absolute<ustrview>(path); }
 #endif
 
+    static string real_path(strview path) noexcept;
+#if !_WIN32
+    static string missing_full_path(strview path) noexcept;
+#endif
+
     string full_path(strview path) noexcept
     {
     #if _WIN32
@@ -714,12 +722,10 @@ namespace rpp /* ReCpp */
         }
         return string{};
     #else
-        if (multibyte_conv conv { path }) {
-            conv_buffer out;
-            if (char* res = realpath(conv.cstr, out.path_a))
-                return string{ res };
-        }
-        return string{};
+        string result = real_path(path);
+        if (result.empty() && path)
+            result = missing_full_path(path);
+        return result;
     #endif
     }
 #if RPP_ENABLE_UNICODE
@@ -740,9 +746,58 @@ namespace rpp /* ReCpp */
             conv_buffer out;
             if (char* res = realpath(conv.cstr, out.path_a))
                 return to_ustring(res);
+            if (path)
+                return to_ustring(missing_full_path(conv.cstr));
         }
         return {};
     #endif
+    }
+#endif
+
+#if _WIN32
+    // the upper case drive letter of path, also of a relative one, or 0 for a UNC or "\\?\" path
+    static wchar_t drive_letter(const wchar_t* path) noexcept
+    {
+        if (path[0] && path[1] == L':')
+            return wchar_t(path[0] & ~0x20);
+        wchar_t full[MAX_PATH];
+        const DWORD len = GetFullPathNameW(path, MAX_PATH, full, nullptr);
+        if (len < 2 || len >= MAX_PATH || full[1] != L':')
+            return 0;
+        return wchar_t(full[0] & ~0x20);
+    }
+
+    // the length of the device of drive, such as "\Device\HarddiskVolume3", or 0
+    static int drive_device(wchar_t drive, wchar_t* device) noexcept
+    {
+        const wchar_t drive_name[3] = { drive, L':', L'\0' };
+        if (!QueryDosDeviceW(drive_name, device, MAX_PATH))
+            return 0;
+        return utf16len(device);
+    }
+
+    // true if the NT name "\Device\HarddiskVolume3\x" is on device
+    static bool is_on_device(const wchar_t* nt_name, int len, const wchar_t* device, int device_len) noexcept
+    {
+        if (device_len < 2 || len <= device_len || nt_name[device_len] != L'\\')
+            return false;
+        return RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) == 0;
+    }
+
+    // the drive of an NT name on another drive than its path, such as through a link or a subst drive, or 0
+    static wchar_t find_drive(const wchar_t* nt_name, int len, int& device_len) noexcept
+    {
+        const DWORD drives = GetLogicalDrives();
+        wchar_t device[MAX_PATH];
+        for (int i = 0; i < 26; ++i)
+        {
+            if ((drives & (1u << i)) == 0)
+                continue;
+            device_len = drive_device(wchar_t(L'A' + i), device);
+            if (is_on_device(nt_name, len, device, device_len))
+                return wchar_t(L'A' + i);
+        }
+        return 0;
     }
 #endif
 
@@ -758,18 +813,54 @@ namespace rpp /* ReCpp */
         if (file == INVALID_HANDLE_VALUE)
             return {};
         conv_buffer out;
-        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        wchar_t drive = drive_letter(conv.wstr);
+        wchar_t device[MAX_PATH];
+        int device_len = drive ? drive_device(drive, device) : 0;
+        DWORD len = 0;
+        // VOLUME_NAME_DOS asks the mount manager, but the NT name of a network drive costs a network trip.
+        // The device of a network drive is a redirector whose name holds a semicolon, so such a device takes the DOS name
+        if (device_len && !wcschr(device, L';'))
+            len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
+        int start = -1;
+        if (len && len < DWORD(out.MAX_U))
+        {
+            if (!is_on_device(out.path_w, int(len), device, device_len))
+                drive = find_drive(out.path_w, int(len), device_len);
+            if (drive)
+                start = device_len - 2;
+        }
+        if (start < 0) // a path with no drive letter, a network drive, or a volume with no drive letter
+        {
+            len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            start = 4; // drops the "\\?\" prefix
+            if (len > 8 && RPP_BUILTIN_MEMCMP(out.path_w + 4, L"UNC\\", sizeof(wchar_t) * 4) == 0)
+            {
+                start = 6; // "\\?\UNC\host" becomes "\\host"
+                out.path_w[start] = L'\\';
+            }
+        }
+        else // "\Device\HarddiskVolume3\x" becomes "C:\x"
+        {
+            out.path_w[start] = drive;
+            out.path_w[start + 1] = L':';
+        }
         CloseHandle(file);
-        if (len < 4 || len >= DWORD(out.MAX_U))
+        if (len < DWORD(start) || len >= DWORD(out.MAX_U))
             return {};
         normalize(out.path_u, u'/');
-        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
+        return to_string(out.path_u + start, int(len - DWORD(start)));
     #else
-        return full_path(path);
+        if (multibyte_conv conv { path }) {
+            conv_buffer out;
+            if (char* res = realpath(conv.cstr, out.path_a))
+                return string{ res };
+        }
+        return {};
     #endif
     }
 
-    string weakly_canonical(strview path) noexcept
+    // weakly_canonical() of a path whose real_path() gave "", so the search starts at its parent
+    static string weakly_canonical_missing(strview path) noexcept
     {
     #if _WIN32
         const strview separators = "/\\";
@@ -777,7 +868,7 @@ namespace rpp /* ReCpp */
         const strview separators = "/"; // a POSIX file name can hold '\'
     #endif
         strview head = path;
-        string result = real_path(head);
+        string result;
         while (result.empty() && head)
         {
             head.trim_end(separators);
@@ -806,6 +897,33 @@ namespace rpp /* ReCpp */
         }
         return result;
     }
+
+    string weakly_canonical(strview path) noexcept
+    {
+        string result = real_path(path);
+        if (result.empty())
+            result = weakly_canonical_missing(path);
+        return result;
+    }
+
+#if !_WIN32
+    // realpath() fails on a missing path, so the links of its longest existing head give the prefix
+    static string missing_full_path(strview path) noexcept
+    {
+        if (is_absolute(path))
+        {
+            return weakly_canonical_missing(path);
+        }
+        else
+        {
+            string absolute = working_dir(); // it ends with '/', and path_combine() would drop the root "/"
+            if (absolute.empty()) // getcwd() failed
+                return {};
+            absolute.append(path.str, size_t(path.len));
+            return weakly_canonical_missing(absolute);
+        }
+    }
+#endif
 
     string create_temp_folder(strview prefix) noexcept
     {
@@ -1392,7 +1510,7 @@ namespace rpp /* ReCpp */
         if ((flags & dir_fullpath) && relPath.empty()) // the top call resolves the root, and the recursion reuses it
         {
             resolvedRoot = full_path(queryRoot.empty() ? constants<T>::dot_sv : queryRoot);
-            if (resolvedRoot.empty()) // dir does not exist
+            if (resolvedRoot.empty()) // the OS rejected the path
                 return;
             queryRoot = resolvedRoot;
         }
