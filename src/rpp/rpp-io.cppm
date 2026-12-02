@@ -32,6 +32,16 @@ export namespace rpp {
     using rpp::file_created;
     using rpp::file_accessed;
     using rpp::file_modified;
+    using rpp::file_mode_flags;
+    using rpp::mode_owner_read;
+    using rpp::mode_owner_write;
+    using rpp::mode_owner_exec;
+    using rpp::mode_group_read;
+    using rpp::mode_group_write;
+    using rpp::mode_group_exec;
+    using rpp::mode_others_read;
+    using rpp::mode_others_write;
+    using rpp::mode_others_exec;
     using rpp::file_mode;
     using rpp::set_file_mode;
     using rpp::free_disk_space;

@@ -147,6 +147,9 @@ namespace rpp
 
     /**
      * C-locale specific, simplified ftoa() that prints pretty human-readable floats
+     * The text is fixed-point with no exponent, and the integral part caps at UINT64_MAX on every CPU.
+     * It writes at most maxDecimals fraction digits and drops the rest, but 0 decimals rounds to a whole number.
+     * rpp::string_buffer::writef() takes a printf format such as %.17g or %g.
      * @param buffer Destination buffer assumed to be big enough. 32 bytes is more than enough for Float/Double.
      * @param f Float/Double value to convert to string
      * @param maxDecimals Maximum number of decimal digits to output, default=6.

@@ -144,6 +144,23 @@ namespace rpp /* ReCpp */
 #endif
 
     /**
+     * Names the POSIX chmod(2) bits for file_mode() and set_file_mode(). Windows applies only mode_owner_write.
+     * It maps to the read-only attribute, and the Windows file_mode() copies the owner bits to group and others.
+     */
+    enum file_mode_flags : int
+    {
+        mode_owner_read = 0400,
+        mode_owner_write = 0200,
+        mode_owner_exec = 0100,
+        mode_group_read = 0040,
+        mode_group_write = 0020,
+        mode_group_exec = 0010,
+        mode_others_read = 0004,
+        mode_others_write = 0002,
+        mode_others_exec = 0001,
+    };
+
+    /**
      * @return The permission bits (st_mode & 07777) of a file or folder, or -1 if it does not exist.
      * It follows a link. Windows gives only the read, write and execute bits.
      */
