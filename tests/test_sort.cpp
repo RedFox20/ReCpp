@@ -108,7 +108,7 @@ TestImpl(test_sort)
     {
     }
 
-    // rpp::sort(), insertion_sort() and heap_sort() of random lists of each size must agree
+    // unstable_sort(), insertion_sort() and heap_sort() of random lists of each size must agree
     template<class T, class Make>
     void check_sort_by_size(const Make& make)
     {
@@ -124,7 +124,7 @@ TestImpl(test_sort)
             }
             std::vector<T> by_insertion = values;
             std::vector<T> by_heap = values;
-            rpp::sort(values);
+            rpp::unstable_sort(values);
             rpp::insertion_sort(by_insertion, less);
             rpp::heap_sort(by_heap, less);
             AssertTrue(is_sorted(values.data(), values.size()));
@@ -341,6 +341,39 @@ TestImpl(test_sort)
         }
     }
 
+    // the payload is the original index, so a stable sort by key leaves each item less than the next
+    TestCase(sort_keeps_the_order_of_equal_items_above_the_cutoff)
+    {
+        const auto by_key = [](const keyed& a, const keyed& b) { return a.key < b.key; };
+        std::vector<keyed> items = array_keyed(1000);
+        std::vector<keyed> range_items = items;
+        rpp::sort(items, by_key);
+        rpp::sort(rpp::range(range_items), by_key);
+        for (size_t i = 1; i < items.size(); ++i)
+            AssertTrue(items[i - 1] < items[i]);
+        AssertTrue(range_items == items);
+
+        // operator< compares only the key, so the overloads with no comparison also see equal items
+        struct key_only
+        {
+            keyed k;
+            bool operator<(const key_only& b) const { return k.key < b.k.key; }
+        };
+        std::vector<key_only> by_vector;
+        for (const keyed& item : array_keyed(1000))
+            by_vector.push_back(key_only{ item });
+        std::array<key_only, 1000> by_array {};
+        for (size_t i = 0; i < by_array.size(); ++i)
+            by_array[i] = by_vector[i];
+        rpp::sort(by_vector);
+        rpp::sort(by_array);
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            AssertTrue(by_vector[i].k == items[i]);
+            AssertTrue(by_array[i].k == items[i]);
+        }
+    }
+
     TestCase(heap_sort_int)
     {
         std::vector<int> array = array_random_int(1000);
@@ -397,8 +430,8 @@ TestImpl(test_sort)
         AssertThat(same, std::vector<int>(100, 42));
     }
 
-    // every item type on both sides of the cutoff, so each sort which rpp::sort() picks runs on each type
-    TestCase(sort_each_item_type_on_both_sides_of_the_cutoff)
+    // every item type on both sides of the cutoff, so each sort which unstable_sort() picks runs on each type
+    TestCase(unstable_sort_each_item_type_on_both_sides_of_the_cutoff)
     {
         check_sort_by_size<uint8_t>([](uint32_t r) { return uint8_t(r); });
         check_sort_by_size<int32_t>([](uint32_t r) { return int32_t(r); });
@@ -409,33 +442,33 @@ TestImpl(test_sort)
     }
 
     // a reversed list costs insertion_sort() quadratic compares, and heap_sort() far fewer
-    TestCase(sort_gives_a_list_above_the_cutoff_to_heap_sort)
+    TestCase(unstable_sort_gives_a_list_above_the_cutoff_to_heap_sort)
     {
         size_t compares = 0;
         std::vector<int> below = array_reverse(int(TEST_CUTOFF));
-        rpp::sort(below, counting_less{ &compares });
+        rpp::unstable_sort(below, counting_less{ &compares });
         AssertEqual(first_unsorted_index(below.data(), below.size()), -1);
         AssertEqual(compares, TEST_CUTOFF * (TEST_CUTOFF - 1) / 2);
 
         compares = 0;
         std::vector<int> above = array_reverse(int(TEST_CUTOFF + 64));
-        rpp::sort(above, counting_less{ &compares });
+        rpp::unstable_sort(above, counting_less{ &compares });
         AssertEqual(first_unsorted_index(above.data(), above.size()), -1);
         if constexpr (TEST_CUTOFF == size_t(RPP_SORT_INSERTION_MAX))
             AssertLess(compares, above.size() * above.size() / 4);
     }
 
-    TestCase(sort_of_a_std_array_below_and_above_the_cutoff)
+    TestCase(unstable_sort_of_a_std_array_below_and_above_the_cutoff)
     {
         std::array<int, 8> small = { 5, 3, 7, 1, 8, 2, 6, 4 };
-        rpp::sort(small);
+        rpp::unstable_sort(small);
         AssertThat(small, (std::array<int, 8>{ 1, 2, 3, 4, 5, 6, 7, 8 }));
 
         std::array<int, TEST_CUTOFF + 64> large {};
         for (size_t i = 0; i < large.size(); ++i)
             large[i] = int(large.size() - i);
         size_t compares = 0;
-        rpp::sort(large, counting_less{ &compares });
+        rpp::unstable_sort(large, counting_less{ &compares });
         AssertEqual(first_unsorted_index(large.data(), large.size()), -1);
         AssertEqual(large.front(), 1);
         if constexpr (TEST_CUTOFF == size_t(RPP_SORT_INSERTION_MAX))

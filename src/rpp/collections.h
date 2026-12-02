@@ -695,7 +695,7 @@ namespace rpp
      */
     template<class T, class A> FINLINE void sort(std::vector<T, A>& v)
     {
-        rpp::sort(v.data(), v.size(), [](const T& a, const T& b) { return a < b; });
+        rpp::insertion_sort(v.data(), v.size(), [](const T& a, const T& b) { return a < b; });
     }
 
     /**
@@ -706,7 +706,7 @@ namespace rpp
     template<typename T, typename Comparison>
     FINLINE void sort(element_range<T> v, const Comparison& comparison)
     {
-        rpp::sort(v.data(), size_t(v.size()), comparison);
+        rpp::insertion_sort(v.data(), v.size(), comparison);
     }
 
     /////////////////////////////////////////////////////////////////////////////////////

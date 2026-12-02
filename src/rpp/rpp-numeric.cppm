@@ -68,6 +68,7 @@ export namespace rpp {
     using rpp::container_element_t;
     using rpp::insertion_sort;
     using rpp::heap_sort;
+    using rpp::unstable_sort;
     using rpp::sort;
 }
 // GENERATED EXPORTS END

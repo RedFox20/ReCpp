@@ -13,7 +13,7 @@
 #include <utility> // std::move, std::swap, std::tuple_size
 
 #ifndef RPP_SORT_INSERTION_MAX
-    /// The longest list which rpp::sort() gives to insertion_sort(). A longer list goes to heap_sort().
+    /// The longest list which rpp::unstable_sort() gives to insertion_sort(). A longer list goes to heap_sort().
     /// 0 compiles only heap_sort(), and SIZE_MAX compiles only insertion_sort()
     #define RPP_SORT_INSERTION_MAX 128
 #endif
@@ -135,13 +135,13 @@ namespace rpp
 
     /**
      * @brief Sorts with insertion_sort() up to RPP_SORT_INSERTION_MAX items, and with heap_sort() above.
-     *        It is not stable above RPP_SORT_INSERTION_MAX items
+     *        It is not stable above RPP_SORT_INSERTION_MAX items. rpp::sort() keeps the order of equal items
      * @param data The data to sort
      * @param count The number of elements in the data
      * @param comparison bool(T a, T b), true when a < b
      */
     template<typename T, typename Comparison>
-    FINLINE void sort(T* data, size_t count, const Comparison& comparison)
+    FINLINE void unstable_sort(T* data, size_t count, const Comparison& comparison)
         noexcept(noexcept(insertion_sort(data, count, comparison)) && noexcept(heap_sort(data, count, comparison)))
         requires sort_comparison<T, Comparison>
     {
@@ -156,14 +156,13 @@ namespace rpp
     }
 
     /**
-     * @brief Sorts a contiguous container with a custom comparison.
-     *        A fixed size, such as of std::array, picks the sort at compile time.
-     *        It is not stable above RPP_SORT_INSERTION_MAX items
+     * @brief Sorts a contiguous container with a custom comparison, and can change the order of equal items.
+     *        A fixed size, such as of std::array, picks the sort at compile time
      * @param container Any container with data(), size() and operator[], such as std::vector
      * @param comparison bool(T a, T b), true when a < b
      */
     template<typename Container, typename Comparison>
-    FINLINE void sort(Container&& container, const Comparison& comparison)
+    FINLINE void unstable_sort(Container&& container, const Comparison& comparison)
         requires contiguous_container<Container> &&
                  sort_comparison<container_element_t<Container>, Comparison>
     {
@@ -177,18 +176,43 @@ namespace rpp
         }
         else
         {
-            sort(container.data(), size_t(container.size()), comparison);
+            unstable_sort(container.data(), size_t(container.size()), comparison);
         }
     }
 
     /**
-     * @brief Sorts a contiguous container in ascending order
+     * @brief Sorts a contiguous container in ascending order, and can change the order of equal items
+     * @param container Any container with data(), size() and operator[], such as std::vector
+     */
+    template<typename Container>
+    FINLINE void unstable_sort(Container&& container)
+        requires contiguous_container<Container>
+    {
+        unstable_sort(container, [](const auto& a, const auto& b) { return a < b; });
+    }
+
+    /**
+     * @brief Sorts a contiguous container in ascending order. It is stable, so equal items keep their order
      * @param container Any container with data(), size() and operator[], such as std::vector
      */
     template<typename Container>
     FINLINE void sort(Container&& container)
         requires contiguous_container<Container>
     {
-        sort(container, [](const auto& a, const auto& b) { return a < b; });
+        insertion_sort(container.data(), container.size(),
+                       [](const auto& a, const auto& b) { return a < b; });
+    }
+
+    /**
+     * @brief Sorts a contiguous container with a custom comparison. It is stable, so equal items keep their order
+     * @param container Any container with data(), size() and operator[], such as std::vector
+     * @param comparison bool(T a, T b), true when a < b
+     */
+    template<typename Container, typename Comparison>
+    FINLINE void sort(Container&& container, const Comparison& comparison)
+        requires contiguous_container<Container> &&
+                 sort_comparison<container_element_t<Container>, Comparison>
+    {
+        insertion_sort(container.data(), container.size(), comparison);
     }
 }
