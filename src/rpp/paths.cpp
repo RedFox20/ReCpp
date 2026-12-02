@@ -752,21 +752,31 @@ namespace rpp /* ReCpp */
 #endif
 
 #if _WIN32
-    // the index where "\Device\HarddiskVolume3\x" becomes "C:\x" when drive C: of path names that device, else -1
-    static int nt_name_to_drive(const wchar_t* path, wchar_t* nt_name, DWORD len) noexcept
+    // the upper case drive letter of path, also of a relative one, or 0 for a UNC path
+    static wchar_t drive_letter(const wchar_t* path) noexcept
     {
-        if (!path[0] || path[1] != L':')
-            return -1;
-        const wchar_t drive[3] = { wchar_t(path[0] & ~0x20), L':', L'\0' };
+        if (path[0] && path[1] == L':')
+            return wchar_t(path[0] & ~0x20);
+        wchar_t full[MAX_PATH];
+        const DWORD len = GetFullPathNameW(path, MAX_PATH, full, nullptr);
+        if (len < 2 || len >= MAX_PATH || full[1] != L':')
+            return 0;
+        return wchar_t(full[0] & ~0x20);
+    }
+
+    // the index where "\Device\HarddiskVolume3\x" becomes "C:\x" when the drive names that device, else -1
+    static int nt_name_to_drive(wchar_t drive, wchar_t* nt_name, DWORD len) noexcept
+    {
+        const wchar_t drive_name[3] = { drive, L':', L'\0' };
         wchar_t device[MAX_PATH];
-        if (!QueryDosDeviceW(drive, device, MAX_PATH))
+        if (!QueryDosDeviceW(drive_name, device, MAX_PATH))
             return -1;
         const int device_len = utf16len(device);
         if (int(len) <= device_len || nt_name[device_len] != L'\\')
             return -1;
         if (RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) != 0)
             return -1;
-        nt_name[device_len - 2] = drive[0];
+        nt_name[device_len - 2] = drive;
         nt_name[device_len - 1] = L':';
         return device_len - 2;
     }
@@ -784,12 +794,14 @@ namespace rpp /* ReCpp */
         if (file == INVALID_HANDLE_VALUE)
             return {};
         conv_buffer out;
-        // VOLUME_NAME_DOS asks the mount manager on each call, so the NT name comes first
-        DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
+        const wchar_t drive = drive_letter(conv.wstr);
+        DWORD len = 0;
+        if (drive) // VOLUME_NAME_DOS asks the mount manager on each call, so a drive path maps its NT name
+            len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
         int start = -1;
-        if (len < DWORD(out.MAX_U))
-            start = nt_name_to_drive(conv.wstr, out.path_w, len);
-        if (start < 0) // a path with no drive letter, or a link to another volume
+        if (len && len < DWORD(out.MAX_U))
+            start = nt_name_to_drive(drive, out.path_w, len);
+        if (start < 0) // a UNC path, or a link to another volume
         {
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             start = 4; // drops the "\\?\" prefix

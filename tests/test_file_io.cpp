@@ -256,6 +256,7 @@ TestImpl(test_file_io)
         lower[0] = char(tolower(lower[0]));
         AssertThat(weakly_canonical(lower), canonical);
         AssertThat(weakly_canonical(lower + "/missing"), canonical + "/missing");
+        AssertThat(weakly_canonical("\\\\?\\" + normalized(TestDir, '\\')), canonical); // no drive letter, so the DOS name
     #endif
     }
 
