@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -51,6 +52,7 @@ template <> std::vector<int> random_value<std::vector<int>>()
 }
 
 static volatile size_t sink;
+static const char* only_type = nullptr;
 
 static double now_ns()
 {
@@ -95,6 +97,8 @@ double time_sort(const std::vector<std::vector<T>>& inputs, Sort&& sort)
 template <class T>
 void bench_type(const char* name)
 {
+    if (only_type && std::strcmp(only_type, name) != 0)
+        return;
     const auto less = [](const T& a, const T& b) { return a < b; };
     const size_t sizes[] = { 4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64, 80, 96, 112, 128,
                              160, 192, 256, 320, 384, 512, 1024, 4096, 100000 };
@@ -120,8 +124,9 @@ void bench_type(const char* name)
     std::fflush(stdout);
 }
 
-int main()
+int main(int argc, char** argv)
 {
+    only_type = argc > 1 ? argv[1] : nullptr;
     bench_type<uint8_t>("pod1");
     bench_type<int32_t>("pod4");
     bench_type<int64_t>("pod8");
