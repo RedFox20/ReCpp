@@ -6,6 +6,9 @@
     #include <sys/statvfs.h> // statvfs
     #include <cstdlib> // mkdtemp
 #endif
+#if _WIN32
+    #include <cwchar> // wcschr
+#endif
 
 namespace rpp /* ReCpp */
 {
@@ -764,21 +767,37 @@ namespace rpp /* ReCpp */
         return wchar_t(full[0] & ~0x20);
     }
 
-    // the index where "\Device\HarddiskVolume3\x" becomes "C:\x" when the drive names that device, else -1
-    static int nt_name_to_drive(wchar_t drive, wchar_t* nt_name, DWORD len) noexcept
+    // the length of the device of drive, such as "\Device\HarddiskVolume3", or 0
+    static int drive_device(wchar_t drive, wchar_t* device) noexcept
     {
         const wchar_t drive_name[3] = { drive, L':', L'\0' };
-        wchar_t device[MAX_PATH];
         if (!QueryDosDeviceW(drive_name, device, MAX_PATH))
-            return -1;
-        const int device_len = utf16len(device);
-        if (device_len < 2 || int(len) <= device_len || nt_name[device_len] != L'\\')
-            return -1;
-        if (RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) != 0)
-            return -1;
-        nt_name[device_len - 2] = drive;
-        nt_name[device_len - 1] = L':';
-        return device_len - 2;
+            return 0;
+        return utf16len(device);
+    }
+
+    // true if the NT name "\Device\HarddiskVolume3\x" is on device
+    static bool is_on_device(const wchar_t* nt_name, int len, const wchar_t* device, int device_len) noexcept
+    {
+        if (device_len < 2 || len <= device_len || nt_name[device_len] != L'\\')
+            return false;
+        return RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) == 0;
+    }
+
+    // the drive of an NT name on another drive than its path, such as through a link or a subst drive, or 0
+    static wchar_t find_drive(const wchar_t* nt_name, int len, int& device_len) noexcept
+    {
+        const DWORD drives = GetLogicalDrives();
+        wchar_t device[MAX_PATH];
+        for (int i = 0; i < 26; ++i)
+        {
+            if ((drives & (1u << i)) == 0)
+                continue;
+            device_len = drive_device(wchar_t(L'A' + i), device);
+            if (is_on_device(nt_name, len, device, device_len))
+                return wchar_t(L'A' + i);
+        }
+        return 0;
     }
 #endif
 
@@ -794,17 +813,31 @@ namespace rpp /* ReCpp */
         if (file == INVALID_HANDLE_VALUE)
             return {};
         conv_buffer out;
-        const wchar_t drive = drive_letter(conv.wstr);
+        wchar_t drive = drive_letter(conv.wstr);
+        wchar_t device[MAX_PATH];
+        int device_len = drive ? drive_device(drive, device) : 0;
         DWORD len = 0;
-        if (drive) // VOLUME_NAME_DOS asks the mount manager on each call, so a drive path maps its NT name
+        // VOLUME_NAME_DOS asks the mount manager, but the NT name of a network drive costs a network trip.
+        // The device of a network drive is a redirector, and only its name holds a semicolon
+        if (device_len && !wcschr(device, L';'))
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
         int start = -1;
         if (len && len < DWORD(out.MAX_U))
-            start = nt_name_to_drive(drive, out.path_w, len);
-        if (start < 0) // a path with no drive letter, or an NT name of another device
+        {
+            if (!is_on_device(out.path_w, int(len), device, device_len))
+                drive = find_drive(out.path_w, int(len), device_len);
+            if (drive)
+                start = device_len - 2;
+        }
+        if (start < 0) // a path with no drive letter, a network drive, or a volume with no drive letter
         {
             len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
             start = 4; // drops the "\\?\" prefix
+        }
+        else // "\Device\HarddiskVolume3\x" becomes "C:\x"
+        {
+            out.path_w[start] = drive;
+            out.path_w[start + 1] = L':';
         }
         CloseHandle(file);
         if (len < DWORD(start) || len >= DWORD(out.MAX_U))
