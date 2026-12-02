@@ -701,51 +701,9 @@ namespace rpp /* ReCpp */
     bool is_absolute(ustrview path) noexcept { return is_absolute<ustrview>(path); }
 #endif
 
-    // path with its links resolved, or "" if it does not exist
-    static string real_path(strview path) noexcept
-    {
-    #if _WIN32
-        wchar_conv conv { path };
-        if (!conv)
-            return {};
-        const DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
-        HANDLE file = CreateFileW(conv.wstr, 0, share, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-        if (file == INVALID_HANDLE_VALUE)
-            return {};
-        conv_buffer out;
-        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-        CloseHandle(file);
-        if (len < 4 || len >= DWORD(out.MAX_U))
-            return {};
-        normalize(out.path_u, u'/');
-        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
-    #else
-        if (multibyte_conv conv { path }) {
-            conv_buffer out;
-            if (char* res = realpath(conv.cstr, out.path_a))
-                return string{ res };
-        }
-        return {};
-    #endif
-    }
-
+    static string real_path(strview path) noexcept;
 #if !_WIN32
-    // realpath() fails on a missing path, so the links of its longest existing head give the prefix
-    static string missing_full_path(strview path) noexcept
-    {
-        if (is_absolute(path))
-        {
-            return weakly_canonical(path);
-        }
-        else
-        {
-            string absolute = working_dir(); // it ends with '/', and path_combine() would drop the root "/"
-            if (absolute.empty()) // getcwd() failed
-                return {};
-            absolute.append(path.str, size_t(path.len));
-            return weakly_canonical(absolute);
-        }
-    }
+    static string missing_full_path(strview path) noexcept;
 #endif
 
     string full_path(strview path) noexcept
@@ -763,7 +721,7 @@ namespace rpp /* ReCpp */
     #else
         string result = real_path(path);
         if (result.empty() && path)
-            return missing_full_path(path);
+            result = missing_full_path(path);
         return result;
     #endif
     }
@@ -793,7 +751,36 @@ namespace rpp /* ReCpp */
     }
 #endif
 
-    string weakly_canonical(strview path) noexcept
+    // path with its links resolved, or "" if it does not exist
+    static string real_path(strview path) noexcept
+    {
+    #if _WIN32
+        wchar_conv conv { path };
+        if (!conv)
+            return {};
+        const DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+        HANDLE file = CreateFileW(conv.wstr, 0, share, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+            return {};
+        conv_buffer out;
+        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        CloseHandle(file);
+        if (len < 4 || len >= DWORD(out.MAX_U))
+            return {};
+        normalize(out.path_u, u'/');
+        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
+    #else
+        if (multibyte_conv conv { path }) {
+            conv_buffer out;
+            if (char* res = realpath(conv.cstr, out.path_a))
+                return string{ res };
+        }
+        return {};
+    #endif
+    }
+
+    // weakly_canonical() of a path whose real_path() gave "", so the search starts at its parent
+    static string weakly_canonical_missing(strview path) noexcept
     {
     #if _WIN32
         const strview separators = "/\\";
@@ -801,7 +788,7 @@ namespace rpp /* ReCpp */
         const strview separators = "/"; // a POSIX file name can hold '\'
     #endif
         strview head = path;
-        string result = real_path(head);
+        string result;
         while (result.empty() && head)
         {
             head.trim_end(separators);
@@ -830,6 +817,33 @@ namespace rpp /* ReCpp */
         }
         return result;
     }
+
+    string weakly_canonical(strview path) noexcept
+    {
+        string result = real_path(path);
+        if (result.empty())
+            result = weakly_canonical_missing(path);
+        return result;
+    }
+
+#if !_WIN32
+    // realpath() fails on a missing path, so the links of its longest existing head give the prefix
+    static string missing_full_path(strview path) noexcept
+    {
+        if (is_absolute(path))
+        {
+            return weakly_canonical_missing(path);
+        }
+        else
+        {
+            string absolute = working_dir(); // it ends with '/', and path_combine() would drop the root "/"
+            if (absolute.empty()) // getcwd() failed
+                return {};
+            absolute.append(path.str, size_t(path.len));
+            return weakly_canonical_missing(absolute);
+        }
+    }
+#endif
 
     string create_temp_folder(strview prefix) noexcept
     {
