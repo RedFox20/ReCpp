@@ -246,6 +246,19 @@ TestImpl(test_file_io)
         AssertThat(weakly_canonical("_rpp_missing/x"), std::string{"_rpp_missing/x"}); // Win32 folds ".." before the open
     }
 
+    TestCase(weakly_canonical_of_a_relative_path_equals_that_of_its_full_path)
+    {
+        Assert(create_folder(TestDir));
+        AssertThat(weakly_canonical("."), weakly_canonical(full_path(".")));
+    #if _WIN32 // only a Windows path carries a drive letter
+        const std::string canonical = weakly_canonical(TestDir);
+        std::string lower = TestDir;
+        lower[0] = char(tolower(lower[0]));
+        AssertThat(weakly_canonical(lower), canonical);
+        AssertThat(weakly_canonical(lower + "/missing"), canonical + "/missing");
+    #endif
+    }
+
     TestCase(full_path_of_a_missing_path_is_absolute)
     {
         Assert(create_folder(TestDir));

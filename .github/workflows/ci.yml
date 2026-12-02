@@ -25,8 +25,13 @@ jobs:
         run: |
           cmake -S ab -B build-A -DCMAKE_BUILD_TYPE=Release -DRECPP_DIR="$PWD/A"
           cmake --build build-A --config Release -j 4
-          cmake -S ab -B build-B -DCMAKE_BUILD_TYPE=Release -DRECPP_DIR="$PWD"
+          cmake -S ab -B build-B -DCMAKE_BUILD_TYPE=Release -DRECPP_DIR="$PWD" -DBUILD_TESTS=ON
           cmake --build build-B --config Release -j 4
+      - name: Windows path tests on B
+        shell: pwsh
+        run: |
+          $tests = Get-ChildItem -Recurse -Filter RppTests.exe | Select-Object -First 1
+          & $tests.FullName -vv test_file_io
       - name: Make the folders and links
         shell: pwsh
         run: |

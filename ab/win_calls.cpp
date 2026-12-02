@@ -160,6 +160,10 @@ int wmain(int argc, wchar_t** argv)
     std::printf("%-44s %8.0f ns\n", "GetFileAttributesW missing", best_ns(calls, [&] { GetFileAttributesW(missing.c_str()); }));
     std::printf("%-44s %8.0f ns\n", "CreateFileW + CloseHandle existing", best_ns(calls, [&] { CloseHandle(open_path(dir)); }));
     std::printf("%-44s %8.0f ns\n", "CreateFileW missing", best_ns(calls, [&] { open_path(missing); }));
+    std::printf("%-44s %8.0f ns\n", "QueryDosDeviceW C:", best_ns(calls, [&] {
+        wchar_t device[512];
+        QueryDosDeviceW(L"C:", device, 512);
+    }));
     const struct { const char* name; DWORD flags; } finals[] = {
         {"GetFinalPathNameByHandleW NORMALIZED|DOS", FILE_NAME_NORMALIZED | VOLUME_NAME_DOS},
         {"GetFinalPathNameByHandleW NORMALIZED|NT", FILE_NAME_NORMALIZED | VOLUME_NAME_NT},

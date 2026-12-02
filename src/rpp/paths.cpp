@@ -751,6 +751,27 @@ namespace rpp /* ReCpp */
     }
 #endif
 
+#if _WIN32
+    // the index where "\Device\HarddiskVolume3\x" becomes "C:\x" when drive C: of path names that device, else -1
+    static int nt_name_to_drive(const wchar_t* path, wchar_t* nt_name, DWORD len) noexcept
+    {
+        if (!path[0] || path[1] != L':')
+            return -1;
+        const wchar_t drive[3] = { wchar_t(path[0] & ~0x20), L':', L'\0' };
+        wchar_t device[MAX_PATH];
+        if (!QueryDosDeviceW(drive, device, MAX_PATH))
+            return -1;
+        const int device_len = utf16len(device);
+        if (int(len) <= device_len || nt_name[device_len] != L'\\')
+            return -1;
+        if (RPP_BUILTIN_MEMCMP(nt_name, device, sizeof(wchar_t) * size_t(device_len)) != 0)
+            return -1;
+        nt_name[device_len - 2] = drive[0];
+        nt_name[device_len - 1] = L':';
+        return device_len - 2;
+    }
+#endif
+
     // path with its links resolved, or "" if it does not exist
     static string real_path(strview path) noexcept
     {
@@ -763,12 +784,21 @@ namespace rpp /* ReCpp */
         if (file == INVALID_HANDLE_VALUE)
             return {};
         conv_buffer out;
-        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        // VOLUME_NAME_DOS asks the mount manager on each call, so the NT name comes first
+        DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_NT);
+        int start = -1;
+        if (len < DWORD(out.MAX_U))
+            start = nt_name_to_drive(conv.wstr, out.path_w, len);
+        if (start < 0) // a path with no drive letter, or a link to another volume
+        {
+            len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+            start = 4; // drops the "\\?\" prefix
+        }
         CloseHandle(file);
-        if (len < 4 || len >= DWORD(out.MAX_U))
+        if (len < DWORD(start) || len >= DWORD(out.MAX_U))
             return {};
         normalize(out.path_u, u'/');
-        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
+        return to_string(out.path_u + start, int(len - DWORD(start)));
     #else
         if (multibyte_conv conv { path }) {
             conv_buffer out;
