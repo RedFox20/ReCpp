@@ -1,4 +1,4 @@
-# TEMPORARY: a proxy job which runs the Windows path tests on HEAD and on a mutant. The next commit restores the matrix.
+# TEMPORARY: a proxy job which runs the Windows path tests before and after the fix, and on a mutant. The next commit restores the matrix.
 name: CI
 
 on:
@@ -10,23 +10,41 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  mutant-windows:
-    name: mutant-windows
+  proof-windows:
+    name: proof-windows
     runs-on: windows-2025-vs2026
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - name: Build RppTests
+        with:
+          fetch-depth: 0
+      - name: Build RppTests on HEAD and on the test commit before the fix
         shell: pwsh
         run: |
+          git worktree add T 4417e89
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON
           cmake --build build --config Release -j 4 --target RppTests
-      - name: test_file_io on HEAD
+          cmake -S T -B build-T -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON
+          cmake --build build-T --config Release -j 4 --target RppTests
+      - name: test_file_io on the test commit, 3 runs
         shell: pwsh
         run: |
-          $tests = Get-ChildItem -Recurse -Filter RppTests.exe | Select-Object -First 1
-          & $tests.FullName -vv test_file_io
-      - name: test_file_io on a mutant whose find_drive() gives the next letter
+          foreach ($i in 1..3) {
+            & build-T\Release\RppTests.exe test_file_io 2>&1 | Select-String -Pattern "FAIL|not shared"
+            Write-Host "BEFORE RUN $i EXIT $LASTEXITCODE"
+          }
+          exit 0
+      - name: test_file_io on HEAD, 3 runs
+        shell: pwsh
+        run: |
+          & build\Release\RppTests.exe -vv test_file_io 2>&1 | Select-String -Pattern "weakly_canonical|FAIL|not shared"
+          Write-Host "AFTER RUN 1 EXIT $LASTEXITCODE"
+          foreach ($i in 2..3) {
+            & build\Release\RppTests.exe test_file_io 2>&1 | Select-String -Pattern "FAIL|not shared"
+            Write-Host "AFTER RUN $i EXIT $LASTEXITCODE"
+          }
+          exit 0
+      - name: test_file_io on a mutant whose find_drive() gives the next letter, 3 runs
         shell: pwsh
         run: |
           $src = "src/rpp/paths.cpp"
@@ -35,9 +53,8 @@ jobs:
           if ($mutant -eq $text) { Write-Host "MUTATION NOT APPLIED"; exit 1 }
           [IO.File]::WriteAllText("$PWD/$src", $mutant)
           cmake --build build --config Release -j 4 --target RppTests
-          $tests = Get-ChildItem -Recurse -Filter RppTests.exe | Select-Object -First 1
           foreach ($i in 1..3) {
-            & $tests.FullName test_file_io 2>&1 | Select-String -Pattern "FAILED|failed|subst|Assert"
+            & build\Release\RppTests.exe test_file_io 2>&1 | Select-String -Pattern "FAIL"
             Write-Host "MUTANT RUN $i EXIT $LASTEXITCODE"
           }
           exit 0
