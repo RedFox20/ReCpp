@@ -65,6 +65,19 @@ struct keyed
     bool operator==(const keyed& b) const { return key == b.key && payload == b.payload; }
 };
 
+// an item with its own swap, which a sort finds only through ADL
+struct own_swap
+{
+    std::string name;
+    static inline int swaps = 0;
+    bool operator<(const own_swap& b) const { return name < b.name; }
+    friend void swap(own_swap& a, own_swap& b) noexcept
+    {
+        a.name.swap(b.name);
+        ++swaps;
+    }
+};
+
 // keys in [0, 16), so most keys repeat, and the payload is the original index
 std::vector<keyed> array_keyed(int count)
 {
@@ -343,6 +356,23 @@ TestImpl(test_sort)
         rpp::heap_sort(array, [](const int& a, const int& b) { return a > b; });
         for (size_t i = 1; i < array.size(); ++i)
             AssertTrue(array[i - 1] >= array[i]);
+    }
+
+    // a qualified std::swap call misses the swap of the item type, and moves the item 3 times
+    TestCase(insertion_sort_and_heap_sort_call_the_swap_of_the_item_type)
+    {
+        const auto less = [](const own_swap& a, const own_swap& b) { return a < b; };
+        std::vector<own_swap> items = { { "d" }, { "b" }, { "c" }, { "a" } };
+        own_swap::swaps = 0;
+        rpp::insertion_sort(items, less);
+        AssertEqual(items.front().name, "a");
+        AssertGreater(own_swap::swaps, 0);
+
+        items = { { "d" }, { "b" }, { "c" }, { "a" } };
+        own_swap::swaps = 0;
+        rpp::heap_sort(items, less);
+        AssertEqual(items.front().name, "a");
+        AssertGreater(own_swap::swaps, 0);
     }
 
     TestCase(heap_sort_of_a_short_or_uniform_list)

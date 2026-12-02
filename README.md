@@ -4768,12 +4768,12 @@ The size of a `std::array` picks the sort at compile time, so the binary holds o
 |----------|-------------|
 | [`RPP_SORT_INSERTION_MAX`](src/rpp/sort.h#L17) | The longest list which `sort()` gives to `insertion_sort()`. A longer list goes to `heap_sort()` |
 | [`insertion_sort(data, count, comparison)`](src/rpp/sort.h#L61) | Sorts in place with a comparator. It is stable and fast for a short list |
-| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L95) | Sorts any contiguous container with a comparator |
-| [`heap_sort(data, count, comparison)`](src/rpp/sort.h#L110) | Sorts in O(n log n) with no allocation. Equal items can change their order |
-| [`heap_sort(container, comparison)`](src/rpp/sort.h#L137) | Heap sorts any contiguous container with a comparator |
-| [`sort(data, count, comparison)`](src/rpp/sort.h#L152) | Sorts with `insertion_sort()` or `heap_sort()`, which the count picks |
-| [`sort(container)`](src/rpp/sort.h#L196) | Sorts any contiguous container in ascending order |
-| [`sort(container, comparison)`](src/rpp/sort.h#L173) | Sorts any contiguous container with a comparator |
+| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L97) | Sorts any contiguous container with a comparator |
+| [`heap_sort(data, count, comparison)`](src/rpp/sort.h#L112) | Sorts in O(n log n) with no allocation. Equal items can change their order |
+| [`heap_sort(container, comparison)`](src/rpp/sort.h#L140) | Heap sorts any contiguous container with a comparator |
+| [`sort(data, count, comparison)`](src/rpp/sort.h#L155) | Sorts with `insertion_sort()` or `heap_sort()`, which the count picks |
+| [`sort(container)`](src/rpp/sort.h#L199) | Sorts any contiguous container in ascending order |
+| [`sort(container, comparison)`](src/rpp/sort.h#L176) | Sorts any contiguous container with a comparator |
 
 A contiguous container has `data()`, `size()` and `operator[]`, which `std::vector` and
 `rpp::element_range` both answer. `collections.h` adds two more overloads. One takes an
