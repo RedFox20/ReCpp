@@ -106,6 +106,8 @@ Examples and rationale: [`docs/CODE_STYLE.md`](docs/CODE_STYLE.md).
 - **Never add a field to `rpp::socket`.** Keep new state in the OS socket options, or in a local of the call. See R17.
 - **Never make a path slower.** Add no allocation or copy which the code did not make before.
   Test a cheap flag before a thread id or a system call. Measure on MSVC and in Debug too. See R17.
+- **A/B test every change for speed.** Link one benchmark driver against the old and the new code.
+  Put the best of several runs for each case in the PR. See R17.
 - **Use the ReCpp tool which exists**, such as `rpp::unlock_guard` or `RPP_BUILTIN_MEMCPY`. A destructor
   clears what it owns explicitly. Write a size in its unit, as `512 * 1024 * 1024`. See R6.
 - **Cover each platform a feature runs on.** Never turn a case off on one platform without a written
