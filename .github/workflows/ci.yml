@@ -33,7 +33,7 @@ jobs:
           $text = Get-Content -Raw $src
           $mutant = $text.Replace("return wchar_t(L'A' + i);", "return wchar_t(L'A' + i + 1);")
           if ($mutant -eq $text) { Write-Host "MUTATION NOT APPLIED"; exit 1 }
-          Set-Content -NoNewline $src $mutant
+          [IO.File]::WriteAllText("$PWD/$src", $mutant)
           cmake --build build --config Release -j 4 --target RppTests
           $tests = Get-ChildItem -Recurse -Filter RppTests.exe | Select-Object -First 1
           foreach ($i in 1..3) {
