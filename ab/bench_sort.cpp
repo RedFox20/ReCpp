@@ -20,57 +20,6 @@
     static const size_t INSERTION_LIMIT = 512;
 #endif
 
-#ifdef RPP_SORT_INSERTION_MAX
-// candidate: sift down along the larger child with one compare per level, then climb back to the root item's place
-template<typename T, typename Comparison>
-NOINLINE void heap_bu(T* data, size_t count, const Comparison& comparison)
-{
-    auto sift_down = [&](size_t root, size_t end)
-    {
-        size_t node = root;
-        for (size_t child = 2 * node + 1; child < end; child = 2 * node + 1)
-        {
-            if (child + 1 < end && comparison(data[child], data[child + 1]))
-                ++child;
-            node = child;
-        }
-        while (node != root && comparison(data[node], data[root]))
-            node = (node - 1) / 2;
-        if (node == root)
-            return;
-        std::swap(data[root], data[node]);
-        for (node = (node - 1) / 2; node != root; node = (node - 1) / 2)
-            std::swap(data[root], data[node]);
-    };
-    for (size_t root = count / 2; root > 0; --root)
-        sift_down(root - 1, count);
-    for (size_t end = count; end > 1; --end)
-    {
-        std::swap(data[0], data[end - 1]);
-        sift_down(0, end - 1);
-    }
-}
-
-// candidate: the move insertion as a pointer walk
-template<typename T, typename Comparison>
-NOINLINE void ins_ptr(T* data, size_t count, const Comparison& comparison)
-{
-    for (T* it = data + 1; it < data + count; ++it)
-    {
-        if (!comparison(*it, it[-1]))
-            continue;
-        T value = std::move(*it);
-        T* hole = it;
-        do
-        {
-            *hole = std::move(hole[-1]);
-            --hole;
-        } while (hole != data && comparison(value, hole[-1]));
-        *hole = std::move(value);
-    }
-}
-#endif
-
 struct pod16 { int64_t key; int64_t payload; };
 static bool operator<(const pod16& a, const pod16& b) { return a.key < b.key; }
 
@@ -163,10 +112,8 @@ void bench_type(const char* name)
         if (n <= INSERTION_LIMIT)
             row("insertion", time_sort(inputs, [&](T* d, size_t c) { rpp::insertion_sort(d, c, less); }));
     #ifdef RPP_SORT_INSERTION_MAX
-        if (n <= INSERTION_LIMIT && std::is_trivially_copyable_v<T>)
-            row("insptr", time_sort(inputs, [&](T* d, size_t c) { ins_ptr(d, c, less); }));
         row("heap", time_sort(inputs, [&](T* d, size_t c) { rpp::heap_sort(d, c, less); }));
-        row("heapbu", time_sort(inputs, [&](T* d, size_t c) { heap_bu(d, c, less); }));
+        row("sort", time_sort(inputs, [&](T* d, size_t c) { rpp::sort(d, c, less); }));
         row("std", time_sort(inputs, [&](T* d, size_t c) { std::sort(d, d + c, less); }));
     #endif
     }
