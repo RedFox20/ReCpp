@@ -203,6 +203,17 @@ TestImpl(test_file_io)
         AssertThat(weakly_canonical(link), weakly_canonical(real));
         AssertThat(weakly_canonical(link + "/missing/x"), weakly_canonical(real) + "/missing/x");
     }
+
+#if !_WIN32 // Windows full_path() folds the text with no file access, so it keeps the links
+    TestCase(full_path_of_a_missing_path_resolves_the_links_of_the_existing_head)
+    {
+        const std::string real = path_combine(TestDir, "real");
+        const std::string link = path_combine(TestDir, "link");
+        Assert(create_folder(real));
+        AssertTrue(create_symlink(real, link));
+        AssertThat(full_path(link + "/missing/x"), full_path(real) + "/missing/x");
+    }
+#endif
 #endif
 
     TestCase(weakly_canonical_folds_the_missing_rest)
@@ -234,6 +245,42 @@ TestImpl(test_file_io)
     {
         AssertThat(weakly_canonical("_rpp_missing/x"), std::string{"_rpp_missing/x"}); // Win32 folds ".." before the open
     }
+
+    TestCase(full_path_of_a_missing_path_is_absolute)
+    {
+        Assert(create_folder(TestDir));
+        const std::string full = full_path(TestDir);
+        AssertTrue(is_absolute(full));
+        AssertThat(full_path(TestDir + "/missing/x"), full + "/missing/x");
+        AssertThat(full_path(TestDir + "/missing/../x"), full + "/x");
+        AssertThat(full_path("_rpp_missing/x"), path_combine(full_path("."), "_rpp_missing/x"));
+        AssertThat(full_path(""), std::string{});
+    }
+
+#if !_WIN32 // Windows locks its working folder, so no case can delete it
+    TestCase(full_path_of_a_missing_relative_path_starts_at_the_working_folder)
+    {
+        const std::string cwd = working_dir();
+        Assert(create_folder(TestDir));
+        AssertTrue(change_dir("/"));
+        const std::string at_root = full_path("_rpp_missing");
+        AssertTrue(change_dir(TestDir));
+        AssertTrue(delete_folder(TestDir));
+        const std::string lost = full_path("_rpp_missing");
+        AssertTrue(change_dir(cwd));
+        AssertThat(at_root, std::string{"/_rpp_missing"});
+        AssertThat(lost, std::string{});
+    }
+#endif
+
+#if RPP_ENABLE_UNICODE
+    TestCase(full_path_of_a_missing_unicode_path_is_absolute)
+    {
+        prepare_unicode_file_paths();
+        Assert(create_folder(TestUnicodeDir));
+        AssertThat(full_path(TestUnicodeDir + u"/missing"), full_path(TestUnicodeDir) + u"/missing");
+    }
+#endif
 
     TestCase(create_temp_folder_makes_a_new_folder_for_the_owner)
     {

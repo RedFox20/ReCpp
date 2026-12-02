@@ -701,6 +701,53 @@ namespace rpp /* ReCpp */
     bool is_absolute(ustrview path) noexcept { return is_absolute<ustrview>(path); }
 #endif
 
+    // path with its links resolved, or "" if it does not exist
+    static string real_path(strview path) noexcept
+    {
+    #if _WIN32
+        wchar_conv conv { path };
+        if (!conv)
+            return {};
+        const DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+        HANDLE file = CreateFileW(conv.wstr, 0, share, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+            return {};
+        conv_buffer out;
+        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+        CloseHandle(file);
+        if (len < 4 || len >= DWORD(out.MAX_U))
+            return {};
+        normalize(out.path_u, u'/');
+        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
+    #else
+        if (multibyte_conv conv { path }) {
+            conv_buffer out;
+            if (char* res = realpath(conv.cstr, out.path_a))
+                return string{ res };
+        }
+        return {};
+    #endif
+    }
+
+#if !_WIN32
+    // realpath() fails on a missing path, so the links of its longest existing head give the prefix
+    static string missing_full_path(strview path) noexcept
+    {
+        if (is_absolute(path))
+        {
+            return weakly_canonical(path);
+        }
+        else
+        {
+            string absolute = working_dir(); // it ends with '/', and path_combine() would drop the root "/"
+            if (absolute.empty()) // getcwd() failed
+                return {};
+            absolute.append(path.str, size_t(path.len));
+            return weakly_canonical(absolute);
+        }
+    }
+#endif
+
     string full_path(strview path) noexcept
     {
     #if _WIN32
@@ -714,12 +761,10 @@ namespace rpp /* ReCpp */
         }
         return string{};
     #else
-        if (multibyte_conv conv { path }) {
-            conv_buffer out;
-            if (char* res = realpath(conv.cstr, out.path_a))
-                return string{ res };
-        }
-        return string{};
+        string result = real_path(path);
+        if (result.empty() && path)
+            return missing_full_path(path);
+        return result;
     #endif
     }
 #if RPP_ENABLE_UNICODE
@@ -740,34 +785,13 @@ namespace rpp /* ReCpp */
             conv_buffer out;
             if (char* res = realpath(conv.cstr, out.path_a))
                 return to_ustring(res);
+            if (path)
+                return to_ustring(missing_full_path(conv.cstr));
         }
         return {};
     #endif
     }
 #endif
-
-    // path with its links resolved, or "" if it does not exist
-    static string real_path(strview path) noexcept
-    {
-    #if _WIN32
-        wchar_conv conv { path };
-        if (!conv)
-            return {};
-        const DWORD share = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
-        HANDLE file = CreateFileW(conv.wstr, 0, share, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
-        if (file == INVALID_HANDLE_VALUE)
-            return {};
-        conv_buffer out;
-        const DWORD len = GetFinalPathNameByHandleW(file, out.path_w, out.MAX_U, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
-        CloseHandle(file);
-        if (len < 4 || len >= DWORD(out.MAX_U))
-            return {};
-        normalize(out.path_u, u'/');
-        return to_string(out.path_u + 4, int(len - 4)); // drops the "\\?\" prefix
-    #else
-        return full_path(path);
-    #endif
-    }
 
     string weakly_canonical(strview path) noexcept
     {
@@ -1392,7 +1416,7 @@ namespace rpp /* ReCpp */
         if ((flags & dir_fullpath) && relPath.empty()) // the top call resolves the root, and the recursion reuses it
         {
             resolvedRoot = full_path(queryRoot.empty() ? constants<T>::dot_sv : queryRoot);
-            if (resolvedRoot.empty()) // dir does not exist
+            if (resolvedRoot.empty()) // the OS rejected the path
                 return;
             queryRoot = resolvedRoot;
         }

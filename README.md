@@ -1293,7 +1293,7 @@ Cross-platform path manipulation, directory listing, and filesystem utilities.
 | Function | Description |
 |----------|-------------|
 | [`is_absolute(path)`](src/rpp/paths.h#L283) | True if the path is absolute by the rules of the platform, with no system call |
-| [`full_path(path)`](src/rpp/paths.h#L292) | Resolve relative path to absolute |
+| [`full_path(path)`](src/rpp/paths.h#L292) | Gives the absolute path, also of a missing path, and resolves the links on POSIX |
 | [`weakly_canonical(path)`](src/rpp/paths.h#L301) | Real path, or the real path of the longest existing folder plus the rest with `.` and `..` folded |
 | [`create_temp_folder(prefix)`](src/rpp/paths.h#L307) | Create a new unique folder in the temp folder, or return "" |
 | [`merge_dirups(path)`](src/rpp/paths.h#L313) | Merge all `../` inside a path |

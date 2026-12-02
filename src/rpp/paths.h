@@ -286,8 +286,8 @@ namespace rpp /* ReCpp */
 #endif
 
     /**
-     * @brief Resolves a relative path to a full path name using filesystem path resolution
-     * @result "path" ==> "C:\Projects\Test\path"
+     * @return The absolute path, also of a missing path, or "" for an empty path or a lost working folder.
+     * POSIX resolves the links as weakly_canonical() does. Windows keeps the links, folds ".." with no file access and gives '/'
      */
     RPPAPI string full_path(strview path) noexcept;
 #if RPP_ENABLE_UNICODE
