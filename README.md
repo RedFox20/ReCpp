@@ -346,7 +346,7 @@ See `BUGS.md` B8.
 | [Close Sync](#rppclose_synch) | [`close_sync.h`](src/rpp/close_sync.h) | Read-write synchronization for safe async destruction |
 | [Endian](#rppendianh) | [`endian.h`](src/rpp/endian.h) | Endian byte-swap read/write utilities |
 | [Memory Pool](#rppmemory_poolh) | [`memory_pool.h`](src/rpp/memory_pool.h) | Linear bump-allocator memory pools |
-| [Sort](#rppsorth) | [`sort.h`](src/rpp/sort.h) | Minimal insertion sort |
+| [Sort](#rppsorth) | [`sort.h`](src/rpp/sort.h) | Insertion sort and heap sort with a small binary |
 | [Scope Guard](#rppscope_guardh) | [`scope_guard.h`](src/rpp/scope_guard.h) | RAII scope cleanup guard |
 | [Load Balancer](#rppload_balancerh) | [`load_balancer.h`](src/rpp/load_balancer.h) | UDP send rate limiter |
 | [Obfuscated String](#rppobfuscated_stringh) | [`obfuscated_string.h`](src/rpp/obfuscated_string.h) | Compile-time string obfuscation |
@@ -4759,14 +4759,26 @@ int cap = pool.capacity();
 
 ## rpp/sort.h
 
-Minimal insertion sort for smaller binary sizes compared to `std::sort`. The insertion sort algorithm is efficient for small arrays (typically < 20 elements) and has minimal overhead, making it ideal for sorting small collections without the code size of a full quicksort implementation. The `insertion_sort` function is provided with a custom comparator for flexible sorting criteria. The code size difference in embedded environments can be extremely significant
+Insertion sort and heap sort, with a smaller binary than `std::sort`. `rpp::sort()` is an insertion sort,
+so it keeps the order of equal items. `rpp::unstable_sort()` gives a short list to `insertion_sort()` and a
+longer list to `heap_sort()`, so it can change the order of equal items. `RPP_SORT_INSERTION_MAX` sets the
+longest list for `insertion_sort()` in `unstable_sort()`. Set it to 0 to compile only `heap_sort()`, or to
+`SIZE_MAX` to compile only `insertion_sort()`. The size of a `std::array` picks the sort at compile time.
+
+Define the macro for the whole build, never per file. A module consumer gets the value which built the module.
 
 | Function | Description |
 |----------|-------------|
-| [`insertion_sort(data, count, comparison)`](src/rpp/sort.h#L54) | In-place insertion sort with comparator |
-| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L75) | Sorts any contiguous container with a comparator |
-| [`sort(container)`](src/rpp/sort.h#L88) | Sorts any contiguous container in ascending order |
-| [`sort(container, comparison)`](src/rpp/sort.h#L101) | Sorts any contiguous container with a comparator |
+| [`RPP_SORT_INSERTION_MAX`](src/rpp/sort.h#L18) | The longest list which `unstable_sort()` gives to `insertion_sort()`, and a longer list goes to `heap_sort()` |
+| [`insertion_sort(data, count, comparison)`](src/rpp/sort.h#L62) | Sorts in place with a comparator, stable and fast for a short list |
+| [`insertion_sort(container, comparison)`](src/rpp/sort.h#L84) | Sorts any contiguous container with a comparator |
+| [`heap_sort(data, count, comparison)`](src/rpp/sort.h#L99) | Sorts in O(n log n) with no allocation, and can change the order of equal items |
+| [`heap_sort(container, comparison)`](src/rpp/sort.h#L128) | Heap sorts any contiguous container with a comparator |
+| [`unstable_sort(data, count, comparison)`](src/rpp/sort.h#L144) | Sorts with `insertion_sort()` or `heap_sort()`, which the count picks |
+| [`unstable_sort(container)`](src/rpp/sort.h#L188) | Sorts any contiguous container in ascending order, and can change the order of equal items |
+| [`unstable_sort(container, comparison)`](src/rpp/sort.h#L165) | Sorts any contiguous container with a comparator, and can change the order of equal items |
+| [`sort(container)`](src/rpp/sort.h#L199) | Sorts any contiguous container in ascending order, and keeps the order of equal items |
+| [`sort(container, comparison)`](src/rpp/sort.h#L212) | Sorts any contiguous container with a comparator, and keeps the order of equal items |
 
 A contiguous container has `data()`, `size()` and `operator[]`, which `std::vector` and
 `rpp::element_range` both answer. `collections.h` adds two more overloads. One takes an
