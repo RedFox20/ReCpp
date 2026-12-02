@@ -55,10 +55,58 @@ std::vector<int> array_reverse(int count)
     return arr;
 }
 
+// a 16 byte POD item, whose key can repeat and whose payload tells equal keys apart
+struct keyed
+{
+    int64_t key;
+    int64_t payload;
+    bool operator<(const keyed& b) const { return key < b.key || (key == b.key && payload < b.payload); }
+    bool operator>(const keyed& b) const { return b < *this; }
+    bool operator==(const keyed& b) const { return key == b.key && payload == b.payload; }
+};
+
+// keys in [0, 16), so most keys repeat, and the payload is the original index
+std::vector<keyed> array_keyed(int count)
+{
+    srand(104729);
+    std::vector<keyed> arr(count);
+    for (int i = 0; i < count; ++i)
+        arr[i] = keyed{ abs(rand()) % 16, i };
+    return arr;
+}
+
+// a list size of each side of the cutoff which a test can allocate, also for RPP_SORT_INSERTION_MAX=SIZE_MAX
+constexpr size_t TEST_CUTOFF = RPP_SORT_INSERTION_MAX < 700 ? size_t(RPP_SORT_INSERTION_MAX) : 700;
+
 TestImpl(test_sort)
 {
     TestInit(test_sort)
     {
+    }
+
+    // rpp::sort(), insertion_sort() and heap_sort() of random lists of each size must agree
+    template<class T, class Make>
+    void check_sort_by_size(const Make& make)
+    {
+        const auto less = [](const T& a, const T& b) { return a < b; };
+        for (size_t count : { size_t(0), size_t(1), size_t(2), TEST_CUTOFF, TEST_CUTOFF + 1, size_t(700) })
+        {
+            uint32_t state = 104729;
+            std::vector<T> values(count);
+            for (T& value : values)
+            {
+                state = state * 1664525u + 1013904223u;
+                value = make(state >> 8);
+            }
+            std::vector<T> by_insertion = values;
+            std::vector<T> by_heap = values;
+            rpp::sort(values);
+            rpp::insertion_sort(by_insertion, less);
+            rpp::heap_sort(by_heap, less);
+            AssertTrue(is_sorted(values.data(), values.size()));
+            AssertTrue(values == by_insertion);
+            AssertTrue(values == by_heap);
+        }
     }
 
     TestCase(insertion_sort_int)
@@ -255,5 +303,87 @@ TestImpl(test_sort)
 
         rpp::insertion_sort(c, [](const int& a, const int& b) { return a < b; });
         AssertEqual(first_unsorted_index(c.data(), (size_t)c.size()), -1);
+    }
+
+    TestCase(insertion_sort_keeps_the_order_of_equal_items)
+    {
+        std::vector<keyed> items = array_keyed(200);
+        rpp::insertion_sort(items, [](const keyed& a, const keyed& b) { return a.key < b.key; });
+        for (size_t i = 1; i < items.size(); ++i)
+        {
+            AssertTrue(items[i - 1].key <= items[i].key);
+            if (items[i - 1].key == items[i].key)
+                AssertLess(items[i - 1].payload, items[i].payload);
+        }
+    }
+
+    TestCase(heap_sort_int)
+    {
+        std::vector<int> array = array_random_int(1000);
+        rpp::heap_sort(array.data(), array.size(), [](const int& a, const int& b) { return a < b; });
+        AssertEqual(first_unsorted_index(array.data(), array.size()), -1);
+
+        std::vector<int> reverse = array_reverse(1000);
+        rpp::heap_sort(reverse, [](const int& a, const int& b) { return a < b; });
+        AssertEqual(first_unsorted_index(reverse.data(), reverse.size()), -1);
+        AssertEqual(reverse.front(), 0);
+        AssertEqual(reverse.back(), 999);
+    }
+
+    TestCase(heap_sort_string)
+    {
+        std::vector<std::string> array = array_random_str(1000);
+        rpp::heap_sort(array, [](const std::string& a, const std::string& b) { return a < b; });
+        AssertEqual(first_unsorted_index(array.data(), array.size()), -1);
+    }
+
+    TestCase(heap_sort_custom_sort_rule)
+    {
+        std::vector<int> array = array_random_int(500);
+        rpp::heap_sort(array, [](const int& a, const int& b) { return a > b; });
+        for (size_t i = 1; i < array.size(); ++i)
+            AssertTrue(array[i - 1] >= array[i]);
+    }
+
+    TestCase(heap_sort_of_a_short_or_uniform_list)
+    {
+        const auto less = [](const int& a, const int& b) { return a < b; };
+        std::vector<int> none;
+        rpp::heap_sort(none, less);
+        AssertTrue(none.empty());
+        std::vector<int> one = { 7 };
+        rpp::heap_sort(one, less);
+        AssertThat(one, std::vector<int>{ 7 });
+        std::vector<int> two = { 9, 3 };
+        rpp::heap_sort(two, less);
+        AssertThat(two, (std::vector<int>{ 3, 9 }));
+        std::vector<int> same(100, 42);
+        rpp::heap_sort(same, less);
+        AssertThat(same, std::vector<int>(100, 42));
+    }
+
+    // every item type on both sides of the cutoff, so each sort which rpp::sort() picks runs on each type
+    TestCase(sort_each_item_type_on_both_sides_of_the_cutoff)
+    {
+        check_sort_by_size<uint8_t>([](uint32_t r) { return uint8_t(r); });
+        check_sort_by_size<int32_t>([](uint32_t r) { return int32_t(r); });
+        check_sort_by_size<int64_t>([](uint32_t r) { return int64_t(r) * 7919; });
+        check_sort_by_size<keyed>([](uint32_t r) { return keyed{ int64_t(r % 64), int64_t(r) }; });
+        check_sort_by_size<std::string>([](uint32_t r) { return std::to_string(r % 1000); });
+        check_sort_by_size<std::vector<int>>([](uint32_t r) { return std::vector<int>(1 + r % 4, int(r % 3)); });
+    }
+
+    TestCase(sort_of_a_std_array_below_and_above_the_cutoff)
+    {
+        std::array<int, 8> small = { 5, 3, 7, 1, 8, 2, 6, 4 };
+        rpp::sort(small);
+        AssertThat(small, (std::array<int, 8>{ 1, 2, 3, 4, 5, 6, 7, 8 }));
+
+        std::array<int, TEST_CUTOFF + 50> large {};
+        for (size_t i = 0; i < large.size(); ++i)
+            large[i] = int(large.size() - i);
+        rpp::sort(large);
+        AssertEqual(first_unsorted_index(large.data(), large.size()), -1);
+        AssertEqual(large.front(), 1);
     }
 };
