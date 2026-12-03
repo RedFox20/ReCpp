@@ -70,6 +70,9 @@ namespace rpp
             /// Runs the step here when `may_run_here`, which only a pool step sets, else as a new pool task
             RPPAPI void start_on_pool(bool may_run_here) noexcept;
 
+            /// Same as start_on_pool(), but @returns false when the OS refuses the pool a thread, and the step never runs
+            RPPAPI bool try_start_on_pool(bool may_run_here) noexcept;
+
             /// Runs the step as a pool task, then each step the depth cap postponed on this thread, and deletes each one
             /// A delegate which binds this method allocates nothing
             RPPAPI void run_pool_task() noexcept;
@@ -334,6 +337,7 @@ namespace rpp
             explicit step_promise(bool pool_step = true) { this->inline_next = pool_step; }
             using promise<T>::store;
             using promise<T>::publish;
+            using promise<T>::inline_next;
         };
 
         /// The input of a step which follows no result, as the task of async() does
@@ -353,6 +357,21 @@ namespace rpp
 
             // a step which never ran leaves its input unread, so no dropped error fails an assertion
             ~step_node() noexcept override { input.detach(); }
+
+            void start(bool may_run_here) noexcept override
+            {
+                if (!this->try_start_on_pool(may_run_here))
+                    fail_start();
+            }
+
+            // out of line, so the start of each step stays small
+            NOINLINE void fail_start() noexcept
+            {
+                body.reset();
+                output.inline_next = false; // the next step must not run on this thread, which may hold a lock
+                output.set_exception(std::make_exception_ptr(std::runtime_error{"the OS refused a pool thread"}));
+                delete this;
+            }
 
             void run() noexcept override
             {

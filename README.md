@@ -1558,60 +1558,60 @@ clang 19 and later reject it otherwise.
 
 | Item | Description |
 |------|-------------|
-| [`future<T>`](src/rpp/async.h#L502) | Composable future which owns its shared state and names no std future |
-| [`promise<T>`](src/rpp/async.h#L234) | Producer half of `future<T>`, which publishes one value or one exception |
+| [`future<T>`](src/rpp/async.h#L521) | Composable future which owns its shared state and names no std future |
+| [`promise<T>`](src/rpp/async.h#L237) | Producer half of `future<T>`, which publishes one value or one exception |
 | [`IsEventLoop`](src/rpp/async.h#L31) | Matches an event loop which runs a posted delegate on its own thread, as `rpp::event_loop` does |
 | [`IsFuture`](src/rpp/async.h#L35) | Concept which matches `rpp::future<T>` and no other future type |
 | [`NotFuture`](src/rpp/async.h#L41) | Concept which matches any type `IsFuture` rejects |
 | [`IsFunctionReturningFuture`](src/rpp/async.h#L45) | Concept which matches a callable returning an `rpp::future` |
 | [`IsFunctionNotReturningFuture`](src/rpp/async.h#L52) | Concept which matches a callable returning anything but an `rpp::future` |
-| [`async(Task task)`](src/rpp/async.h#L785) | Runs a task on the thread pool, and returns `future<T>` |
-| [`ready_future(T value)`](src/rpp/async.h#L798) | Creates a future which already holds the value |
-| [`ready_future()`](src/rpp/async.h#L807) | Creates a `future<void>` which already finished |
-| [`exceptional_future(std::exception_ptr e)`](src/rpp/async.h#L817) | Creates a future whose `get()` rethrows the exception `e` points at |
-| [`exceptional_future(E e)`](src/rpp/async.h#L817) | Creates a future whose `get()` throws the exception |
-| [`wait_all(futures)`](src/rpp/async.h#L834) | Blocks until every future holds its result |
-| [`get_all(futures)`](src/rpp/async.h#L858) | Blocks and gathers every result. It collects every future, then rethrows the first exception |
-| [`run_tasks(items, launch)`](src/rpp/async.h#L875) | Launches every `future<void>` task before collecting results, and drains tasks before rethrowing |
+| [`async(Task task)`](src/rpp/async.h#L804) | Runs a task on the thread pool, and returns `future<T>` |
+| [`ready_future(T value)`](src/rpp/async.h#L817) | Creates a future which already holds the value |
+| [`ready_future()`](src/rpp/async.h#L826) | Creates a `future<void>` which already finished |
+| [`exceptional_future(std::exception_ptr e)`](src/rpp/async.h#L836) | Creates a future whose `get()` rethrows the exception `e` points at |
+| [`exceptional_future(E e)`](src/rpp/async.h#L836) | Creates a future whose `get()` throws the exception |
+| [`wait_all(futures)`](src/rpp/async.h#L853) | Blocks until every future holds its result |
+| [`get_all(futures)`](src/rpp/async.h#L877) | Blocks and gathers every result. It collects every future, then rethrows the first exception |
+| [`run_tasks(items, launch)`](src/rpp/async.h#L894) | Launches every `future<void>` task before collecting results, and drains tasks before rethrowing |
 
 ### future Methods
 
 | Method | Description |
 |--------|-------------|
-| [`~future()`](src/rpp/async.h#L527) | Collects a ready result, fails an assertion on a stored exception, and terminates for an unready future |
-| [`operator=(future&& f)`](src/rpp/async.h#L516) | Ends the old state as the destructor does, then takes the state of `f` |
-| [`valid()`](src/rpp/async.h#L530) | Returns `true` while the future holds a state, which `get()` consumes |
-| [`get()`](src/rpp/async.h#L557) | Blocks, then returns the result or rethrows its exception. The future is invalid afterwards |
-| [`wait()`](src/rpp/async.h#L536) | Blocks until the result arrives |
-| [`wait_for(Duration timeout)`](src/rpp/async.h#L543) | Returns `wait_result::finished` when the result arrives before the timeout |
-| [`wait_until(TimePoint until)`](src/rpp/async.h#L551) | Returns `wait_result::finished` when the result arrives before the deadline |
-| [`then(Task task, Handlers... handlers)`](src/rpp/async.h#L594) | Continues with the result on the pool thread of the step which published it, else on a new pool task. The first handler whose exception type matches recovers the chain |
-| [`then(Loop& loop, Task task, Handlers... handlers)`](src/rpp/async.h#L602) | Continues with the result on the thread of `loop`, as the other `then()` does on the pool |
-| [`then(future<U>&& next)`](src/rpp/async.h#L609) | Follows this future with `next` and returns its result, and no thread waits for either one |
-| [`then()`](src/rpp/async.h#L620) | Downcasts to `future<void>`, which drops the value |
-| [`continue_with(Task task, Handlers... handlers)`](src/rpp/async.h#L629) | Runs the task with the result as `then()` does, and returns no future. An error which no handler takes goes to `LogWarning()` |
-| [`continue_with(Loop& loop, Task task, Handlers... handlers)`](src/rpp/async.h#L636) | Runs the task with the result on the thread of `loop`, and returns no future. An error which no handler takes goes to `LogWarning()` |
-| [`detach()`](src/rpp/async.h#L631) | Abandons the result without a wait. Nobody sees its exception |
-| [`chain_async(Task task)`](src/rpp/async.h#L654) | Runs the task after this future. An invalid future starts it at once |
-| [`chain_async(future&& next)`](src/rpp/async.h#L661) | Chains another future after this one |
-| [`await_ready()`](src/rpp/async.h#L533) | Returns `true` when the result arrived, without a block |
-| [`collect_ready(T* result)`](src/rpp/async.h#L564) | Collects a finished result without a block. Returns `false` while the result has not arrived |
-| [`collect_wait(T* result)`](src/rpp/async.h#L564) | Blocks for the result and collects it. Returns `false` on an invalid future |
-| [`await_suspend(coro_handle<> cont)`](src/rpp/async.h#L669) | Resumes the coroutine on the pool thread of the step which publishes the result, else on a new pool task, as `then()` runs a task |
-| [`await_resume()`](src/rpp/async.h#L679) | Returns the result to the coroutine, or rethrows its exception |
-| [`promise_type`](src/rpp/async.h#L512) | Coroutine promise. It publishes after the frame destroys its locals and before its parameters, so the next step starts as a pool task |
+| [`~future()`](src/rpp/async.h#L546) | Collects a ready result, fails an assertion on a stored exception, and terminates for an unready future |
+| [`operator=(future&& f)`](src/rpp/async.h#L535) | Ends the old state as the destructor does, then takes the state of `f` |
+| [`valid()`](src/rpp/async.h#L549) | Returns `true` while the future holds a state, which `get()` consumes |
+| [`get()`](src/rpp/async.h#L576) | Blocks, then returns the result or rethrows its exception. The future is invalid afterwards |
+| [`wait()`](src/rpp/async.h#L558) | Blocks until the result arrives |
+| [`wait_for(Duration timeout)`](src/rpp/async.h#L562) | Returns `wait_result::finished` when the result arrives before the timeout |
+| [`wait_until(TimePoint until)`](src/rpp/async.h#L570) | Returns `wait_result::finished` when the result arrives before the deadline |
+| [`then(Task task, Handlers... handlers)`](src/rpp/async.h#L613) | Continues with the result on the pool thread of the step which published it, else on a new pool task. The first handler whose exception type matches recovers the chain |
+| [`then(Loop& loop, Task task, Handlers... handlers)`](src/rpp/async.h#L621) | Continues with the result on the thread of `loop`, as the other `then()` does on the pool |
+| [`then(future<U>&& next)`](src/rpp/async.h#L628) | Follows this future with `next` and returns its result, and no thread waits for either one |
+| [`then()`](src/rpp/async.h#L639) | Downcasts to `future<void>`, which drops the value |
+| [`continue_with(Task task, Handlers... handlers)`](src/rpp/async.h#L648) | Runs the task with the result as `then()` does, and returns no future. An error which no handler takes goes to `LogWarning()` |
+| [`continue_with(Loop& loop, Task task, Handlers... handlers)`](src/rpp/async.h#L655) | Runs the task with the result on the thread of `loop`, and returns no future. An error which no handler takes goes to `LogWarning()` |
+| [`detach()`](src/rpp/async.h#L650) | Abandons the result without a wait. Nobody sees its exception |
+| [`chain_async(Task task)`](src/rpp/async.h#L673) | Runs the task after this future. An invalid future starts it at once |
+| [`chain_async(future&& next)`](src/rpp/async.h#L680) | Chains another future after this one |
+| [`await_ready()`](src/rpp/async.h#L552) | Returns `true` when the result arrived, without a block |
+| [`collect_ready(T* result)`](src/rpp/async.h#L583) | Collects a finished result without a block. Returns `false` while the result has not arrived |
+| [`collect_wait(T* result)`](src/rpp/async.h#L586) | Blocks for the result and collects it. Returns `false` on an invalid future |
+| [`await_suspend(coro_handle<> cont)`](src/rpp/async.h#L688) | Resumes the coroutine on the pool thread of the step which publishes the result, else on a new pool task, as `then()` runs a task |
+| [`await_resume()`](src/rpp/async.h#L698) | Returns the result to the coroutine, or rethrows its exception |
+| [`promise_type`](src/rpp/async.h#L531) | Coroutine promise. It publishes after the frame destroys its locals and before its parameters, so the next step starts as a pool task |
 
 ### promise Methods
 
 | Method | Description |
 |--------|-------------|
-| [`get_future()`](src/rpp/async.h#L269) | Returns the one future which receives the result, from any copy, also after a copy published it |
-| [`set_value(Args&&... args)`](src/rpp/async.h#L277) | Stores the value and wakes the waiter. A second publisher gets a `std::logic_error`, as with `std::promise` |
-| [`set_exception(std::exception_ptr e)`](src/rpp/async.h#L284) | Stores the exception which `get()` rethrows, and wakes the waiter. A second publisher gets a `std::logic_error` |
-| [`~promise()`](src/rpp/async.h#L266) | The last copy publishes a `std::logic_error` when no copy published a result |
-| [`operator=(promise&& p)`](src/rpp/async.h#L251) | Abandons the old state as the destructor does, then takes the state of `p` |
-| [`promise(const promise& p)`](src/rpp/async.h#L241) | Shares the state, so each copy can publish the result or give the one future |
-| [`operator=(const promise& p)`](src/rpp/async.h#L251) | Abandons the old state as the destructor does, then shares the state of `p` |
+| [`get_future()`](src/rpp/async.h#L272) | Returns the one future which receives the result, from any copy, also after a copy published it |
+| [`set_value(Args&&... args)`](src/rpp/async.h#L280) | Stores the value and wakes the waiter. A second publisher gets a `std::logic_error`, as with `std::promise` |
+| [`set_exception(std::exception_ptr e)`](src/rpp/async.h#L287) | Stores the exception which `get()` rethrows, and wakes the waiter. A second publisher gets a `std::logic_error` |
+| [`~promise()`](src/rpp/async.h#L269) | The last copy publishes a `std::logic_error` when no copy published a result |
+| [`operator=(promise&& p)`](src/rpp/async.h#L254) | Abandons the old state as the destructor does, then takes the state of `p` |
+| [`promise(const promise& p)`](src/rpp/async.h#L248) | Shares the state, so each copy can publish the result or give the one future |
+| [`operator=(const promise& p)`](src/rpp/async.h#L254) | Abandons the old state as the destructor does, then shares the state of `p` |
 
 ### Example: A Pipeline which Recovers from an Error
 
@@ -1964,7 +1964,7 @@ Thread pool with `parallel_for`, `parallel_foreach`, and async task support.
 
 | Class | Description |
 |-------|-------------|
-| [`thread_pool`](src/rpp/thread_pool.h#L393) | Thread pool manager with auto-scaling workers |
+| [`thread_pool`](src/rpp/thread_pool.h#L395) | Thread pool manager with auto-scaling workers |
 | [`pool_task_handle`](src/rpp/thread_pool.h#L135) | Waitable, reference-counted handle for pool tasks |
 | [`pool_worker`](src/rpp/thread_pool.h#L311) | Individual worker thread in the pool |
 
@@ -1978,15 +1978,15 @@ Thread pool with `parallel_for`, `parallel_foreach`, and async task support.
 
 | Method | Description |
 |--------|-------------|
-| [`parallel_for(int range_start, int range_end, int max_range_size, const Func& func)`](src/rpp/thread_pool.h#L529) | Split work across threads |
-| [`parallel_task(Task task)`](src/rpp/thread_pool.h#L536) | Run a single async task, returns `pool_task_handle` |
-| [`set_max_parallelism(int max)`](src/rpp/thread_pool.h#L432) | Set max concurrent workers |
-| [`max_parallelism()`](src/rpp/thread_pool.h#L435) | Get max concurrent workers |
-| [`active_tasks()`](src/rpp/thread_pool.h#L448) | Number of currently running tasks |
-| [`wait_until_idle(rpp::Duration timeout)`](src/rpp/thread_pool.h#L466) | Blocks until no pool task is running, including task delegate destruction |
-| [`idle_tasks()`](src/rpp/thread_pool.h#L469) | Number of idle workers |
-| [`total_tasks()`](src/rpp/thread_pool.h#L472) | Total number of workers |
-| [`clear_idle_tasks()`](src/rpp/thread_pool.h#L476) | Remove idle workers |
+| [`parallel_for(int range_start, int range_end, int max_range_size, const Func& func)`](src/rpp/thread_pool.h#L531) | Split work across threads |
+| [`parallel_task(Task task)`](src/rpp/thread_pool.h#L538) | Run a single async task, returns `pool_task_handle` |
+| [`set_max_parallelism(int max)`](src/rpp/thread_pool.h#L434) | Set max concurrent workers |
+| [`max_parallelism()`](src/rpp/thread_pool.h#L437) | Get max concurrent workers |
+| [`active_tasks()`](src/rpp/thread_pool.h#L450) | Number of currently running tasks |
+| [`wait_until_idle(rpp::Duration timeout)`](src/rpp/thread_pool.h#L468) | Blocks until no pool task is running, including task delegate destruction |
+| [`idle_tasks()`](src/rpp/thread_pool.h#L471) | Number of idle workers |
+| [`total_tasks()`](src/rpp/thread_pool.h#L474) | Total number of workers |
+| [`clear_idle_tasks()`](src/rpp/thread_pool.h#L478) | Remove idle workers |
 
 ### pool_task_handle Methods
 
@@ -1998,9 +1998,9 @@ Thread pool with `parallel_for`, `parallel_foreach`, and async task support.
 
 | Function | Description |
 |----------|-------------|
-| [`parallel_for(rangeStart, rangeEnd, maxRangeSize, func)`](src/rpp/thread_pool.h#L586) | Parallel for on the global thread pool |
-| [`parallel_foreach(items, forEach)`](src/rpp/thread_pool.h#L607) | Parallel foreach on the global pool |
-| [`parallel_task(task)`](src/rpp/thread_pool.h#L626) | Run async task on the global pool |
+| [`parallel_for(rangeStart, rangeEnd, maxRangeSize, func)`](src/rpp/thread_pool.h#L591) | Parallel for on the global thread pool |
+| [`parallel_foreach(items, forEach)`](src/rpp/thread_pool.h#L612) | Parallel foreach on the global pool |
+| [`parallel_task(task)`](src/rpp/thread_pool.h#L631) | Run async task on the global pool |
 | [`action<TArgs...>`](src/rpp/thread_pool.h#L44) | Lightweight non-owning delegate for blocking call contexts |
 
 ### Lifetime and Shutdown

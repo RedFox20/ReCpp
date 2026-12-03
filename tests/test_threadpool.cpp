@@ -7,6 +7,7 @@
 #include <rpp/threads.h> // thread naming
 #include <rpp/paths.h> // rpp::module_path
 #include <rpp/strview.h> // rpp::strview
+#include <rpp/scope_guard.h> // scope_guard
 #include <atomic>
 #include <cstdlib> // std::exit
 #include <memory> // shared_ptr
@@ -27,6 +28,9 @@
     #include <sys/wait.h> // waitpid
     #include <unistd.h> // fork, execle, alarm
     extern char** environ; // NOLINT(readability-redundant-declaration) macOS does not declare it in unistd.h
+#endif
+#if __linux__
+    #include <sys/resource.h> // setrlimit, RLIMIT_NPROC
 #endif
 #if __APPLE__
     #include <TargetConditionals.h> // TARGET_OS_IPHONE
@@ -550,6 +554,39 @@ TestImpl(test_threadpool)
         task.wait_until_started();
         std::exit(0);
     }
+
+// only Linux counts each thread against RLIMIT_NPROC, so only there a child can make the OS refuse a thread
+#if __linux__
+    // the OS refuses each pool thread, so each future rethrows the error and the program goes on
+    TestCase(async_fails_its_future_when_the_os_refuses_a_thread)
+    {
+        const int exit_code = run_case_in_a_child("test_threadpool.async_without_threads");
+        if (exit_code == 126 || exit_code == 3) // qemu-user cannot start the child, or RLIMIT_NPROC does not limit root
+            print_warning("SKIP: the child did not start, or RLIMIT_NPROC does not limit root\n");
+        else
+            AssertThat(exit_code, 0);
+    }
+
+    // the child process of async_fails_its_future_when_the_os_refuses_a_thread
+    TestCaseNoAutorun(async_without_threads)
+    {
+        if (geteuid() == 0)
+            std::exit(3);
+        rpp::promise<int> input;
+        rpp::future<int> first = input.get_future().then([](int value) { return value + 1; });
+        rpp::future<int> second = first.then([](int value) { return value + 1; }, [](const std::runtime_error&) { return 0; });
+        rlimit saved {};
+        getrlimit(RLIMIT_NPROC, &saved);
+        rlimit none = saved;
+        none.rlim_cur = 0;
+        AssertThat(setrlimit(RLIMIT_NPROC, &none), 0);
+        scope_guard([&] { setrlimit(RLIMIT_NPROC, &saved); }); // LeakSanitizer starts a thread at exit
+
+        AssertThrows(rpp::async([] { return 1; }).get(), std::runtime_error);
+        input.set_value(1); // a step which ran on this thread would recover through the handler of `second`
+        AssertThrows(second.get(), std::runtime_error);
+    }
+#endif // __linux__
 #endif
 
     // a task accepted just before the destructor may never start, and its waiters must still wake
