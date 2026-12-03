@@ -324,7 +324,7 @@ namespace rpp
         rpp::Duration max_idle_timeout = rpp::Duration::from_millis(15'000);
 
         pool_task_handle current_task { nullptr };
-        std::atomic_bool killed = false; // this pool_worker is being killed, but might still resurrect
+        std::atomic_bool killed = true; // the runner never started, stopped, or is stopping, so the next task starts one
         std::atomic_bool destroying = false; // if true, the destructor is waiting for the thread to finish
 
     public:
@@ -364,7 +364,7 @@ namespace rpp
         // undefined behaviour if called when already running
         // @param out If non-null, receives a copy of the task handle for waiting.
         //           If null (fire-and-forget), avoids refcount contention.
-        // @return TRUE if run started successfully (task was not already running)
+        // @return TRUE if run started successfully (task was not already running, and the OS gave the runner a thread)
         [[nodiscard]] bool run_generic(task_delegate<void()>& newTask, pool_task_handle* out) noexcept;
 
         // kill the task and wait for it to finish. A task of this worker gets timeout, and its runner keeps serving
@@ -374,6 +374,8 @@ namespace rpp
         // @returns a strong task handle while new_task_flag protects current_task.
         pool_task_handle running_task() const noexcept;
         void set_current_task_and_unlock(lock_t& lock, pool_task_handle* out) noexcept;
+        // starts the runner when it has none. @returns false when the OS refuses a thread
+        bool start_thread() noexcept;
         void unhandled_exception(const char* what) noexcept;
         void run() noexcept;
         bool wait_for_new_job(lock_t& lock) noexcept;
@@ -539,8 +541,11 @@ namespace rpp
         // more efficient than parallel_task() when the caller doesn't need to wait on the handle
         void parallel_task_detached(task_delegate<void()>&& generic_task) noexcept;
 
+        // like parallel_task_detached(), but @returns false when the OS refuses a thread, and the task never runs
+        [[nodiscard]] bool try_parallel_task_detached(task_delegate<void()>&& generic_task) noexcept;
+
     private:
-        void start_generic_task(task_delegate<void()>&& generic_task, pool_task_handle* out) noexcept;
+        [[nodiscard]] bool start_generic_task(task_delegate<void()>&& generic_task, pool_task_handle* out) noexcept;
 
     public:
 

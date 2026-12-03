@@ -6,6 +6,7 @@
 #include <csignal>
 #include <cmath> // round
 #include <new> // placement new
+#include <system_error> // std::system_error
 #if __APPLE__ || __linux__
 # include <pthread.h>
 #endif
@@ -116,17 +117,11 @@ namespace rpp
 
     ///////////////////////////////////////////////////////////////////////////////
 
-    pool_worker::pool_worker()
-    {
-        // @note thread must start AFTER mutexes, flags, etc. are initialized, or we'll have a nasty race condition
-        th = std::thread{[this] { run(); }};
-    }
+    pool_worker::pool_worker() = default;
 
     pool_worker::pool_worker(float max_idle_seconds)
         : max_idle_timeout(rpp::seconds_f(max_idle_seconds))
     {
-        // @note thread must start AFTER mutexes, flags, etc. are initialized, or we'll have a nasty race condition
-        th = std::thread{[this] { run(); }};
     }
 
     pool_worker::~pool_worker() noexcept
@@ -161,6 +156,8 @@ namespace rpp
             TaskDebug("%s pool is beying destroyed", name);
             return false;
         }
+        if (!start_thread())
+            std::terminate(); // parallel_for has no future to take the error
 
         range_task  = newTask;
         range_start = start;
@@ -192,6 +189,8 @@ namespace rpp
             TaskDebug("%s pool is beying destroyed", name);
             return false;
         }
+        if (!start_thread())
+            return false;
 
         generic_task = std::move(newTask);
         // >>> no `this` state modification after this point !!!
@@ -207,6 +206,18 @@ namespace rpp
         return true;
     }
     // NOLINTEND(clang-analyzer-cplusplus.Move)
+
+    bool pool_worker::start_thread() noexcept
+    {
+        if (!killed)
+            return true;
+        TaskDebug("%s resurrecting", name);
+        (void)join_or_detach(wait_result::finished);
+        try { th = std::thread{[this] { run(); }}; }
+        catch (const std::system_error&) { return false; }
+        killed = false;
+        return true;
+    }
 
     pool_task_handle pool_worker::running_task() const noexcept
     {
@@ -229,14 +240,6 @@ namespace rpp
             current_task = pool_task_handle{this}; // move-assign, refcount stays 1
         }
         new_task_flag.notify_all(lock);
-
-        if (killed) // resurrect runner if killed
-        {
-            TaskDebug("%s resurrecting", name);
-            killed = false;
-            (void)join_or_detach(wait_result::finished);
-            th = std::thread{[this] { run(); }}; // restart thread if needed
-        }
 
         if (lock.owns_lock())
             lock.unlock();
@@ -752,16 +755,23 @@ namespace rpp
     pool_task_handle thread_pool::parallel_task(task_delegate<void()>&& generic_task) noexcept
     {
         pool_task_handle out{nullptr};
-        start_generic_task(std::move(generic_task), &out);
+        bool started = start_generic_task(std::move(generic_task), &out);
+        AssertTerminate(started, "parallel_task() could not start a thread");
         return out;
     }
 
     void thread_pool::parallel_task_detached(task_delegate<void()>&& generic_task) noexcept
     {
-        start_generic_task(std::move(generic_task), nullptr);
+        bool started = start_generic_task(std::move(generic_task), nullptr);
+        AssertTerminate(started, "parallel_task_detached() could not start a thread");
     }
 
-    void thread_pool::start_generic_task(task_delegate<void()>&& generic_task, pool_task_handle* out) noexcept
+    bool thread_pool::try_parallel_task_detached(task_delegate<void()>&& generic_task) noexcept
+    {
+        return start_generic_task(std::move(generic_task), nullptr);
+    }
+
+    bool thread_pool::start_generic_task(task_delegate<void()>&& generic_task, pool_task_handle* out) noexcept
     {
         task_delegate<void()> gen_task { std::move(generic_task) };
         { rpp::lock_guard lock{TasksMutex};
@@ -771,17 +781,18 @@ namespace rpp
                 if (!worker->running())
                 {
                     if (worker->run_generic(gen_task, out))
-                        return;
+                        return true;
                 }
             }
         }
 
         auto w = std::make_unique<pool_worker>(TaskMaxIdleTime);
-        bool started = w->run_generic(gen_task, out);
-        AssertTerminate(started, "brand new pool_task->run_generic() failed");
+        if (!w->run_generic(gen_task, out))
+            return false;
 
         rpp::lock_guard lock{TasksMutex};
         Workers.emplace_back(std::move(w));
+        return true;
     }
     // NOLINTEND(clang-analyzer-cplusplus.Move)
 }
