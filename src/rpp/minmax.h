@@ -11,7 +11,9 @@
 #if RPP_SSE_INTRINSICS
 #  include <emmintrin.h>
 #endif
-#include <math.h>
+#ifndef __GNUC__
+#  include <math.h> // gcc and clang have builtins, and their <math.h> compiles as slowly as <algorithm>
+#endif
 
 #undef min
 #undef max
@@ -54,8 +56,14 @@ namespace rpp
     {
         auto m = _mm_set_sd(d); return _mm_cvtsd_f64(_mm_sqrt_sd(m, m));
     }
+#elif defined(__GNUC__)
+    inline float abs(const float& a)   noexcept { return __builtin_fabsf(a); }
+    inline double abs(const double& a) noexcept { return __builtin_fabs(a); }
+
+    inline float sqrt(const float& f)   noexcept { return __builtin_sqrtf(f); }
+    inline double sqrt(const double& f) noexcept { return __builtin_sqrt(f);  }
 #else
-    inline float abs(const float& a)   noexcept { return ::fabs(a); }
+    inline float abs(const float& a)   noexcept { return ::fabsf(a); }
     inline double abs(const double& a) noexcept { return ::fabs(a); }
 
     inline float sqrt(const float& f)   noexcept { return ::sqrtf(f); }

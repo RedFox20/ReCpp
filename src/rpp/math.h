@@ -1,5 +1,6 @@
 #pragma once
 #include "minmax.h"
+#include <math.h> // re-export
 /**
  * Basic Common Math utils, Copyright (c) 2023 - Jorma Rebane
  * Distributed under MIT Software License

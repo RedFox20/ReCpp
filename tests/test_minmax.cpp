@@ -1,5 +1,8 @@
 // <rpp/tests.h> includes minmax.h, so this test cannot import rpp.numeric alone
 #include <rpp/minmax.h>
+#if defined(_GLIBCXX_CMATH) || defined(_LIBCPP_MATH_H) // <math.h> and <cmath> each define one of the two
+#  error minmax.h includes <math.h>, which compiles as slowly as <algorithm>
+#endif
 #include <cfloat>  // FLT_MIN
 #include <climits> // INT_MIN
 #include <rpp/tests.h>
