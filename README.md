@@ -3765,13 +3765,13 @@ Basic math utilities and constants.
 |------|-------------|
 | [`PI` / `PIf`](https://github.com/RedFox20/ReCpp/blob/master/src/rpp/math.h#L11) | Pi as `double` / `float` |
 | [`SQRT2` / `SQRT2f`](https://github.com/RedFox20/ReCpp/blob/master/src/rpp/math.h#L13) | Square root of 2 |
-| [`radf(degrees)`](src/rpp/math.h#L17) | Degrees to radians |
-| [`degf(radians)`](src/rpp/math.h#L27) | Radians to degrees |
-| [`clamp(value, min, max)`](src/rpp/math.h#L38) | Clamp value to range |
-| [`lerp(t, start, end)`](src/rpp/math.h#L50) | Linear interpolation |
-| [`lerpInverse(value, start, end)`](src/rpp/math.h#L66) | Inverse linear interpolation |
-| [`nearlyZero(value, epsilon)`](src/rpp/math.h#L75) | Near-zero check with epsilon |
-| [`almostEqual(a, b, epsilon)`](src/rpp/math.h#L81) | Approximate equality |
+| [`radf(degrees)`](src/rpp/math.h#L18) | Degrees to radians |
+| [`degf(radians)`](src/rpp/math.h#L28) | Radians to degrees |
+| [`clamp(value, min, max)`](src/rpp/math.h#L39) | Clamp value to range |
+| [`lerp(t, start, end)`](src/rpp/math.h#L51) | Linear interpolation |
+| [`lerpInverse(value, start, end)`](src/rpp/math.h#L67) | Inverse linear interpolation |
+| [`nearlyZero(value, epsilon)`](src/rpp/math.h#L76) | Near-zero check with epsilon |
+| [`almostEqual(a, b, epsilon)`](src/rpp/math.h#L82) | Approximate equality |
 
 ### Example: Constants, Conversions & Interpolation
 
@@ -3817,12 +3817,12 @@ SSE-optimized min, max, abs, and sqrt with template fallbacks. These are preferr
 
 | Function | Description |
 |----------|-------------|
-| [`min(a, b)`](src/rpp/minmax.h#L22) | Minimum (SSE for float/double) |
-| [`max(a, b)`](src/rpp/minmax.h#L31) | Maximum (SSE for float/double) |
-| [`min3(a, b, c)`](src/rpp/minmax.h#L69) | Three-way minimum |
-| [`max3(a, b, c)`](src/rpp/minmax.h#L73) | Three-way maximum |
-| [`abs(a)`](src/rpp/minmax.h#L40) | Absolute value (SSE for float/double) |
-| [`sqrt(f)`](src/rpp/minmax.h#L49) | Square root (SSE for float/double) |
+| [`min(a, b)`](src/rpp/minmax.h#L24) | Minimum (SSE for float/double) |
+| [`max(a, b)`](src/rpp/minmax.h#L33) | Maximum (SSE for float/double) |
+| [`min3(a, b, c)`](src/rpp/minmax.h#L77) | Three-way minimum |
+| [`max3(a, b, c)`](src/rpp/minmax.h#L81) | Three-way maximum |
+| [`abs(a)`](src/rpp/minmax.h#L42) | Absolute value (SSE for float/double) |
+| [`sqrt(f)`](src/rpp/minmax.h#L51) | Square root (SSE for float/double) |
 | [`RPP_SSE_INTRINSICS`](src/rpp/minmax.h#L7) | Enables SSE2 SIMD intrinsics for optimized min/max operations |
 
 ### Example: SSE-Optimized Math Primitives
